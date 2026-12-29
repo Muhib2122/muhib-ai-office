@@ -1,0 +1,3112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MUHIB CREATIONS™ — 3D AI Office &amp; Work Distributor</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230f172a'/%3E%3Ctext x='16' y='22' text-anchor='middle' font-family='sans-serif' font-size='18' font-weight='800' fill='%2338bdf8'%3EM%3C/text%3E%3C/svg%3E" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    if (window.tailwind) {
+      tailwind.config = { darkMode: 'class' };
+    }
+  </script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+    }
+
+    .glass-panel {
+      background: rgba(255, 255, 255, 0.86);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(15, 23, 42, 0.11);
+      box-shadow: 0 10px 30px -10px rgba(15, 23, 42, 0.16);
+    }
+    html.dark .glass-panel {
+      background: rgba(15, 23, 42, 0.84);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      box-shadow: 0 14px 36px -10px rgba(0, 0, 0, 0.58);
+    }
+
+    .studio-modal {
+      background: rgba(24, 24, 27, 0.94);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: #f4f4f5;
+      box-shadow: 0 24px 60px -12px rgba(0, 0, 0, 0.7);
+    }
+
+    .emp-label {
+      position: absolute;
+      left: 0; top: 0;
+      transform: translate(-50%, -100%);
+      pointer-events: auto;
+      cursor: pointer;
+      user-select: none;
+      z-index: 10;
+      will-change: transform;
+      transition: opacity 0.16s ease;
+    }
+    .emp-label:hover { z-index: 26; }
+    .emp-label.is-selected { z-index: 24; }
+
+    .zone-label-3d {
+      position: absolute;
+      left: 0; top: 0;
+      transform: translate(-50%, -50%);
+      pointer-events: auto;
+      cursor: pointer;
+      user-select: none;
+      z-index: 5;
+      will-change: transform;
+    }
+
+    .nice-scroll::-webkit-scrollbar { width: 5px; height: 5px; }
+    .nice-scroll::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.35); border-radius: 999px; }
+    .nice-scroll::-webkit-scrollbar-track { background: transparent; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(10px) scale(0.96); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .toast-anim { animation: toastIn 0.22s ease-out; }
+
+    @keyframes thoughtPulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.22); }
+    }
+    .think-icon { display: inline-block; animation: thoughtPulse 1.4s ease-in-out infinite; }
+
+    #canvas-wrap canvas {
+      display: block; width: 100%; height: 100%; outline: none;
+    }
+  </style>
+</head>
+<body class="bg-slate-200 dark:bg-slate-950 text-slate-900 dark:text-slate-100 select-none">
+
+  <!-- ================= FULL-VIEWPORT 3D CAMPUS SCENE ================= -->
+  <div id="canvas-wrap" class="fixed inset-0 z-0 cursor-grab active:cursor-grabbing"></div>
+
+  <!-- Projected 3D->2D Labels Layer -->
+  <div id="labels-layer" class="fixed inset-0 z-10 pointer-events-none overflow-hidden"></div>
+
+  <!-- WebGL Fallback -->
+  <div id="webgl-fallback" class="fixed inset-0 z-50 hidden items-center justify-center p-6 bg-slate-950/95 text-slate-100">
+    <div class="studio-modal rounded-2xl p-6 max-w-md text-center space-y-2">
+      <h2 class="font-bold text-base">3D Engine Unavailable</h2>
+      <p id="webgl-fallback-msg" class="text-xs text-slate-400">Could not initialize Three.js WebGL context.</p>
+    </div>
+  </div>
+
+  <!-- ================= FLOATING TOP HEADER ================= -->
+  <header class="fixed top-3 left-3 right-3 z-30 pointer-events-none flex flex-col gap-2">
+    <div class="glass-panel pointer-events-auto rounded-2xl px-3 sm:px-4 h-14 flex items-center justify-between gap-2">
+      <!-- Brand -->
+      <div class="flex items-center gap-2 min-w-0 shrink-0">
+        <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-amber-500 to-orange-600 text-white flex items-center justify-center font-extrabold text-sm shadow-md shrink-0">
+          M
+        </div>
+        <div class="min-w-0 leading-tight">
+          <div class="flex items-center gap-1.5 whitespace-nowrap">
+            <span class="font-extrabold text-xs sm:text-[13px] tracking-tight">MUHIB CREATIONS™</span>
+            <span class="hidden 2xl:inline-flex px-1.5 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30">
+              AI Studio
+            </span>
+          </div>
+          <div class="flex items-center gap-1.5 text-[10.5px] text-slate-600 dark:text-slate-400 whitespace-nowrap">
+            <span class="inline-flex items-center gap-1">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+              <span id="hdr-working">0 working</span>
+            </span>
+            <span class="hidden xl:inline">•</span>
+            <span id="hdr-tokens" class="hidden xl:inline font-mono">0k tok</span>
+            <span class="hidden sm:inline">•</span>
+            <span id="hdr-approvals" class="hidden sm:inline text-amber-600 dark:text-amber-400 font-semibold">0 pending</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Desktop Tabs -->
+      <nav id="desktop-nav" class="hidden lg:flex items-center gap-1 bg-slate-200/75 dark:bg-slate-800/75 p-1 rounded-xl border border-slate-300/60 dark:border-slate-700/60"></nav>
+
+      <!-- Right Controls -->
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button id="btn-autolife" title="Toggle Auto-Life AI Simulation" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold border transition cursor-pointer flex items-center gap-1.5">
+          <span id="autolife-dot" class="w-2 h-2 rounded-full bg-emerald-500"></span>
+          <span class="hidden md:inline">Auto-Life</span>
+        </button>
+
+        <button id="btn-labels-toggle" title="Toggle Nameplates" class="hidden sm:flex w-8 h-8 rounded-xl bg-slate-200/80 dark:bg-slate-800/80 border border-slate-300/60 dark:border-slate-700/60 items-center justify-center text-xs hover:opacity-90 transition cursor-pointer">
+          🏷️
+        </button>
+
+        <button id="btn-theme" title="Switch Sunlight / Evening Mode" class="w-8 h-8 rounded-xl bg-slate-200/80 dark:bg-slate-800/80 border border-slate-300/60 dark:border-slate-700/60 flex items-center justify-center text-sm hover:scale-105 transition cursor-pointer">
+          🌙
+        </button>
+
+        <button id="btn-quick-task" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-200/80 dark:bg-slate-800/80 border border-slate-300/60 dark:border-slate-700/60 hover:opacity-90 transition cursor-pointer flex items-center gap-1">
+          <span>+</span><span class="hidden sm:inline">Task</span>
+        </button>
+
+        <button id="btn-hire-emp" class="px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white shadow-sm transition cursor-pointer flex items-center gap-1">
+          <span>+</span><span class="hidden sm:inline">Hire AI</span>
+        </button>
+
+        <button id="btn-toggle-sidebar" title="Toggle Inspector Panel" class="w-8 h-8 rounded-xl bg-slate-200/80 dark:bg-slate-800/80 border border-slate-300/60 dark:border-slate-700/60 flex items-center justify-center text-xs font-bold hover:opacity-90 transition cursor-pointer">
+          ☰
+        </button>
+
+        <button id="btn-settings" title="Backup / Import / Reset" class="w-8 h-8 rounded-xl bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 flex items-center justify-center text-xs font-extrabold cursor-pointer">
+          MS
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile Nav Strip -->
+    <div class="lg:hidden glass-panel pointer-events-auto rounded-xl px-2 py-1.5 overflow-x-auto no-scrollbar">
+      <nav id="mobile-nav" class="flex items-center gap-1 whitespace-nowrap min-w-max"></nav>
+    </div>
+  </header>
+
+  <!-- ================= ONBOARDING ROBOT DIALOGUE CARD (like Dev Studio video!) ================= -->
+  <div id="tour-card" class="fixed bottom-20 left-4 sm:left-6 z-30 hidden w-[calc(100vw-32px)] max-w-sm studio-modal rounded-2xl p-4 space-y-3">
+    <div class="flex items-start gap-3">
+      <div class="w-9 h-9 rounded-xl bg-sky-500/20 border border-sky-400/40 flex items-center justify-center text-lg shrink-0">🤖</div>
+      <div class="min-w-0 flex-1">
+        <div id="tour-speaker" class="text-[11px] font-bold uppercase tracking-wider text-sky-400">Nova • Reception Robot</div>
+        <p id="tour-text" class="text-xs text-zinc-100 leading-relaxed mt-0.5"></p>
+      </div>
+    </div>
+    <div class="flex items-center justify-between pt-1">
+      <span id="tour-step" class="text-[10.5px] font-mono text-zinc-400">Step 1/4</span>
+      <div class="flex gap-1.5">
+        <button id="tour-end" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-zinc-800 hover:bg-zinc-700 text-zinc-200 cursor-pointer">End tour</button>
+        <button id="tour-next" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white cursor-pointer">Next →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= FLOATING BOTTOM CAMERA PRESETS (FLOOR VIEW) ================= -->
+  <div id="camera-toolbar" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-20 pointer-events-auto max-w-[96vw]">
+    <div class="glass-panel rounded-2xl px-2 py-1.5 flex items-center gap-1 overflow-x-auto no-scrollbar text-xs">
+      <button data-cam="overview" class="cam-btn px-2.5 py-1.5 rounded-xl font-medium transition cursor-pointer whitespace-nowrap">🏢 Campus</button>
+      <button data-cam="reception" class="cam-btn px-2.5 py-1.5 rounded-xl font-medium transition cursor-pointer whitespace-nowrap">🤖 Reception</button>
+      <button data-cam="ceo" class="cam-btn px-2.5 py-1.5 rounded-xl font-medium transition cursor-pointer whitespace-nowrap">👑 CEO Suite</button>
+      <button data-cam="lounge" class="cam-btn px-2.5 py-1.5 rounded-xl font-medium transition cursor-pointer whitespace-nowrap">☕ Coffee Bar</button>
+      <button data-cam="research" class="cam-btn px-2.5 py-1.5 rounded-xl font-medium transition cursor-pointer whitespace-nowrap">🔬 Research</button>
+      <button data-cam="academic" class="cam-btn px-2.5 py-1.5 rounded-xl font-medium transition cursor-pointer whitespace-nowrap">📚 Academic</button>
+      <button data-cam="tech" class="cam-btn px-2.5 py-1.5 rounded-xl font-medium transition cursor-pointer whitespace-nowrap">💻 Tech Hub</button>
+      <button data-cam="creative" class="cam-btn px-2.5 py-1.5 rounded-xl font-medium transition cursor-pointer whitespace-nowrap">🎨 Creative</button>
+      <button data-cam="focus" class="cam-btn px-2.5 py-1.5 rounded-xl font-semibold bg-emerald-600 text-white hover:bg-emerald-500 transition cursor-pointer whitespace-nowrap">🎯 Focus</button>
+    </div>
+  </div>
+
+  <!-- ================= COLLAPSIBLE RIGHT GLASS INSPECTOR SIDEBAR ================= -->
+  <aside id="floor-sidebar" class="fixed top-[122px] lg:top-20 right-3 bottom-[72px] lg:bottom-4 z-20 w-[calc(100vw-24px)] sm:w-[375px] glass-panel rounded-2xl flex flex-col overflow-hidden transition-transform duration-300">
+    <div class="flex items-center border-b border-slate-200/80 dark:border-slate-700/70 px-2 pt-2 gap-1 text-xs font-semibold shrink-0">
+      <button data-side="team" class="side-tab flex-1 py-2 rounded-t-lg border-b-2 transition cursor-pointer">Team (<span id="side-team-count">8</span>)</button>
+      <button data-side="detail" class="side-tab flex-1 py-2 rounded-t-lg border-b-2 transition cursor-pointer">Desk</button>
+      <button data-side="chat" class="side-tab flex-1 py-2 rounded-t-lg border-b-2 transition cursor-pointer">Chat</button>
+      <button data-side="tasks" class="side-tab flex-1 py-2 rounded-t-lg border-b-2 transition cursor-pointer">Tasks</button>
+      <button id="btn-close-sidebar" title="Hide panel" class="px-2 py-1 mb-1 rounded-lg text-xs text-slate-500 hover:bg-slate-200/70 dark:hover:bg-slate-800 cursor-pointer shrink-0">✕</button>
+    </div>
+
+    <div id="side-panel-team" class="side-panel flex-1 flex flex-col overflow-hidden">
+      <div id="zone-chips" class="px-3 py-2 border-b border-slate-200/70 dark:border-slate-800 flex items-center gap-1.5 overflow-x-auto no-scrollbar text-[11px] shrink-0"></div>
+      <div id="team-list-body" class="flex-1 overflow-y-auto nice-scroll p-3 space-y-2"></div>
+    </div>
+
+    <div id="side-panel-detail" class="side-panel flex-1 overflow-y-auto nice-scroll p-3 space-y-3 hidden"></div>
+
+    <div id="side-panel-chat" class="side-panel flex-1 flex flex-col overflow-hidden hidden">
+      <div id="chat-header" class="px-3 py-2 border-b border-slate-200/70 dark:border-slate-800 flex items-center justify-between gap-2 shrink-0"></div>
+      <div id="chat-messages" class="flex-1 overflow-y-auto nice-scroll p-3 space-y-2.5 select-text"></div>
+      <div id="chat-quick-prompts" class="px-3 py-1.5 border-t border-slate-200/70 dark:border-slate-800 flex gap-1.5 overflow-x-auto no-scrollbar shrink-0"></div>
+      <form id="chat-form" class="p-2.5 border-t border-slate-200/70 dark:border-slate-800 flex gap-2 shrink-0">
+        <input id="chat-input" type="text" placeholder="Message employee or assign task..." class="flex-1 min-w-0 px-3 py-2 rounded-xl text-xs bg-white/80 dark:bg-slate-900/80 border border-slate-300 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        <button type="submit" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white cursor-pointer shrink-0">Send</button>
+      </form>
+    </div>
+
+    <div id="side-panel-tasks" class="side-panel flex-1 overflow-y-auto nice-scroll p-3 space-y-2.5 hidden"></div>
+  </aside>
+
+  <!-- ================= OVERLAY PAGES (TEAM / DISTRIBUTION / DASHBOARD / TASKS / APPROVALS / PIPELINE) ================= -->
+  <div id="overlay-pages" class="fixed inset-0 top-[118px] lg:top-[76px] z-20 hidden overflow-y-auto nice-scroll p-3 sm:p-5 bg-slate-950/72 backdrop-blur-lg">
+    <div class="max-w-7xl mx-auto pb-14 space-y-4">
+
+      <!-- TAB: TEAM & ROSTER (Dev Studio style!) -->
+      <section id="tab-team" class="page-panel hidden space-y-4">
+        <div class="studio-modal rounded-2xl p-4 sm:p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="font-bold text-lg text-white">MUHIB CREATIONS™ — Who's in the Studio</h2>
+              <p class="text-xs text-zinc-400">Hire new AI agents (with guided Robot tour!), change what AI model they think with, or let somebody go.</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button id="btn-replay-tour" class="px-3 py-2 rounded-xl text-xs font-semibold bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-zinc-100 cursor-pointer">🤖 Replay Tour</button>
+              <button id="btn-hire-emp-tab" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white cursor-pointer">+ Hire somebody</button>
+            </div>
+          </div>
+          <!-- Prompt bar: Ask Zarin who is missing -->
+          <form id="ask-missing-form" class="flex flex-wrap sm:flex-nowrap gap-2">
+            <input id="ask-missing-input" type="text" placeholder="Ask Zarin who is missing: &quot;We need somebody for YouTube videos&quot; or &quot;grant writing&quot;..." class="flex-1 min-w-0 px-3.5 py-2.5 rounded-xl text-xs bg-zinc-900/90 border border-zinc-700 text-zinc-100 placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            <button type="submit" class="px-4 py-2.5 rounded-xl text-xs font-semibold bg-zinc-100 hover:bg-white text-zinc-900 cursor-pointer shrink-0">Suggest &amp; Hire</button>
+          </form>
+        </div>
+        <div id="team-departments" class="space-y-4"></div>
+      </section>
+
+      <!-- TAB: WORK DISTRIBUTION & AI MODEL ROUTER -->
+      <section id="tab-distribution" class="page-panel hidden space-y-4">
+        <div class="studio-modal rounded-2xl p-4 sm:p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="font-bold text-lg text-white">AI Model Router &amp; Smart Work Distribution</h2>
+              <p class="text-xs text-zinc-400">Assign any goal and automatically split subtasks across your AI employees using the best model for each job.</p>
+            </div>
+            <label class="inline-flex items-center gap-2 text-xs text-zinc-300 bg-zinc-800/80 border border-zinc-700 px-3 py-1.5 rounded-xl cursor-pointer">
+              <input id="toggle-auto-route" type="checkbox" checked class="accent-emerald-500" />
+              Auto-route model by task difficulty
+            </label>
+          </div>
+          <form id="distribute-form" class="flex flex-wrap sm:flex-nowrap gap-2">
+            <input id="distribute-input" type="text" placeholder="Enter goal to split (e.g., Publish Solar TinyML paper &amp; ship SHAMS AI v2)" class="flex-1 min-w-0 px-3.5 py-2.5 rounded-xl text-xs bg-zinc-900 border border-zinc-700 text-zinc-100 placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            <button type="submit" class="px-4 py-2.5 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white cursor-pointer shrink-0">⚡ Auto-Distribute Work</button>
+          </form>
+          <div class="flex flex-wrap gap-1.5 text-[11px]">
+            <button type="button" data-goal="Publish Solar TinyML Battery SoH Paper to IEEE" class="px-2.5 py-1 rounded-full bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-zinc-300 cursor-pointer">📄 IEEE Paper Launch</button>
+            <button type="button" data-goal="Ship SHAMS AI v2 with ESP32 telemetry &amp; LinkedIn promo" class="px-2.5 py-1 rounded-full bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-zinc-300 cursor-pointer">🚀 SHAMS AI v2 Release</button>
+            <button type="button" data-goal="Apply to 5 funded MSc/PhD labs in Germany &amp; update portfolio" class="px-2.5 py-1 rounded-full bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-zinc-300 cursor-pointer">🎓 Funded MSc Sprint</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div class="studio-modal rounded-2xl p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="font-bold text-sm text-white">Model Allocation Breakdown</h3>
+              <span id="dist-cost-est" class="text-xs font-mono text-emerald-400"></span>
+            </div>
+            <div id="dist-model-bars" class="space-y-2.5"></div>
+          </div>
+          <div class="studio-modal rounded-2xl p-4 space-y-3">
+            <h3 class="font-bold text-sm text-white">Employee Workload Balance</h3>
+            <div id="dist-emp-bars" class="space-y-2.5"></div>
+          </div>
+        </div>
+
+        <div class="studio-modal rounded-2xl p-4 space-y-3 overflow-x-auto">
+          <h3 class="font-bold text-sm text-white">Per-Employee "Thinks With" Model Assignment</h3>
+          <table class="w-full text-xs text-left min-w-[640px]">
+            <thead class="text-[11px] uppercase tracking-wider text-zinc-400 border-b border-zinc-800">
+              <tr>
+                <th class="py-2 pr-3">Employee</th>
+                <th class="py-2 pr-3">Department</th>
+                <th class="py-2 pr-3">Role / Strength</th>
+                <th class="py-2 pr-3">Thinks With (AI Model)</th>
+                <th class="py-2 pr-3 text-right">Tasks</th>
+                <th class="py-2 text-right">Action</th>
+              </tr>
+            </thead>
+            <tbody id="dist-table-body" class="divide-y divide-zinc-800/80"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- TAB: DASHBOARD -->
+      <section id="tab-dashboard" class="page-panel hidden space-y-4">
+        <div id="kpi-grid" class="grid grid-cols-2 lg:grid-cols-4 gap-3"></div>
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div class="studio-modal rounded-2xl p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <h2 class="font-bold text-sm text-white">Zone Workload &amp; Capacity</h2>
+              <span class="text-xs text-zinc-400">6 Zones + Reception</span>
+            </div>
+            <div id="zone-chart" class="space-y-2.5"></div>
+          </div>
+          <div class="studio-modal rounded-2xl p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <h2 class="font-bold text-sm text-white">Profile Watch Health</h2>
+              <span class="text-xs text-zinc-400">Tracked Channels</span>
+            </div>
+            <div id="profile-health" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+          </div>
+        </div>
+        <div class="studio-modal rounded-2xl p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="font-bold text-sm text-white">Recent Studio Activity</h2>
+            <button id="btn-clear-activity" class="text-xs text-zinc-400 hover:text-white cursor-pointer">Clear log</button>
+          </div>
+          <div id="activity-feed" class="space-y-2 max-h-80 overflow-y-auto nice-scroll"></div>
+        </div>
+      </section>
+
+      <!-- TAB: TASKS KANBAN -->
+      <section id="tab-tasks" class="page-panel hidden space-y-4">
+        <div class="studio-modal rounded-2xl p-3 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex flex-wrap items-center gap-2 flex-1 min-w-0">
+            <input id="task-search" type="text" placeholder="Search tasks, projects, employees..." class="px-3 py-1.5 rounded-xl text-xs bg-zinc-900 border border-zinc-700 text-zinc-100 min-w-[180px] flex-1 max-w-xs focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            <select id="task-filter-emp" class="px-2.5 py-1.5 rounded-xl text-xs bg-zinc-900 border border-zinc-700 text-zinc-100"></select>
+            <select id="task-filter-status" class="px-2.5 py-1.5 rounded-xl text-xs bg-zinc-900 border border-zinc-700 text-zinc-100">
+              <option value="all">All statuses</option>
+              <option value="todo">Queued</option>
+              <option value="in_progress">In Progress</option>
+              <option value="review">Needs Approval</option>
+              <option value="done">Completed</option>
+            </select>
+          </div>
+          <button id="btn-new-task-tab" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white cursor-pointer">+ New Task</button>
+        </div>
+        <div id="kanban-board" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3"></div>
+      </section>
+
+      <!-- TAB: APPROVALS -->
+      <section id="tab-approvals" class="page-panel hidden space-y-4">
+        <div class="studio-modal rounded-2xl p-4 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="font-bold text-base text-white">CEO Approval Queue</h2>
+            <p class="text-xs text-zinc-400">Review IEEE formatting, Germany MSc shortlist, SHAMS AI deploy, and MUHIB CREATIONS™ brand updates.</p>
+          </div>
+          <span id="approval-badge" class="px-3 py-1 rounded-full text-xs font-semibold bg-amber-500/20 text-amber-300 border border-amber-500/35"></span>
+        </div>
+        <div id="approvals-list" class="grid grid-cols-1 lg:grid-cols-2 gap-3"></div>
+      </section>
+
+      <!-- TAB: PIPELINE -->
+      <section id="tab-pipeline" class="page-panel hidden space-y-4">
+        <div class="studio-modal rounded-2xl p-4 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="font-bold text-base text-white">Active Projects Pipeline</h2>
+            <p class="text-xs text-zinc-400">Track SHAMS AI, Aladdin.Ai, Acash, research papers, IoT hardware, MSc roadmap &amp; branding.</p>
+          </div>
+          <button id="btn-new-project" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white cursor-pointer">+ New Project</button>
+        </div>
+        <div id="pipeline-list" class="space-y-3"></div>
+      </section>
+
+    </div>
+  </div>
+
+  <!-- ================= MODAL ROOT (DEV STUDIO DARK MODAL!) ================= -->
+  <div id="modal-root" class="fixed inset-0 z-50 hidden items-center justify-center p-3 bg-black/65 backdrop-blur-sm">
+    <div id="modal-card" class="studio-modal rounded-2xl w-full max-w-xl max-h-[92vh] overflow-y-auto nice-scroll p-5 space-y-4"></div>
+  </div>
+
+  <!-- ================= TOASTS ================= -->
+  <div id="toast-root" class="fixed bottom-16 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <script>
+    (() => {
+      const STORAGE_KEY = 'muhib_devstudio_3d_v3';
+      const LEGACY_KEYS = ['muhib_3d_ai_office_v2', 'muhib_creations_ai_office_v1'];
+
+      // ================= AI MODELS CATALOG ("Thinks with") =================
+      const AI_MODELS = {
+        auto:          { id: 'auto',          label: 'Automatic, by the task', short: 'Auto Router',   costPer1k: 0.002, speed: 'Smart', color: '#10b981', desc: 'Small fast model for simple work, bigger model for hard work.' },
+        gemini_pro:    { id: 'gemini_pro',    label: 'Gemini 2.5 Pro',         short: 'Gemini Pro',    costPer1k: 0.005, speed: 'Deep',  color: '#0ea5e9', desc: 'Best for Solar/TinyML research, math, papers & complex reasoning.' },
+        gemini_flash:  { id: 'gemini_flash',  label: 'Gemini 2.5 Flash',       short: 'Gemini Flash',  costPer1k: 0.001, speed: 'Ultra', color: '#38bdf8', desc: 'Best for daily ops, scheduling, Google Drive & quick summaries.' },
+        claude_sonnet: { id: 'claude_sonnet', label: 'Claude Sonnet 4',        short: 'Claude 4',      costPer1k: 0.006, speed: 'Code',  color: '#f59e0b', desc: 'Best for full-stack apps (SHAMS AI, Aladdin.Ai, Acash) & UI.' },
+        gpt4o:         { id: 'gpt4o',         label: 'GPT-4o / o3',            short: 'GPT-4o / o3',   costPer1k: 0.005, speed: 'Write', color: '#a855f7', desc: 'Best for SOPs, professor cold emails, branding & structured copy.' },
+        tinyml_local:  { id: 'tinyml_local',  label: 'Local TinyML / Rules',   short: 'Local TinyML',  costPer1k: 0.000, speed: 'Local', color: '#14b8a6', desc: 'Fast offline checks for ESP32 code, citations & formatting.' }
+      };
+
+      const PART_IN_WORK = ['Makes things', 'Manages', 'Researches', 'Reviews', 'Advises'];
+
+      // ================= DEPARTMENTS / ZONES (32 x 21 campus) =================
+      const ZONES = [
+        { id: 'ceo',       name: 'CEO Suite & Leadership', short: 'CEO Suite',      color: '#f59e0b', pos: [-10.6, 0.08, -1.8] },
+        { id: 'research',  name: 'Research & Publication', short: 'Research Lab',   color: '#0ea5e9', pos: [9.9,   0.08, -1.8] },
+        { id: 'academic',  name: 'Academic & Future Desk', short: 'Academic Desk',  color: '#6366f1', pos: [-11.1, 0.08, 9.0]  },
+        { id: 'tech',      name: 'Engineering & Hardware', short: 'Tech Hub',       color: '#10b981', pos: [6.5,   0.08, 9.0]  },
+        { id: 'creative',  name: 'Creative & Branding',    short: 'Creative Studio',color: '#f43f5e', pos: [13.2,  0.08, 9.0]  }
+      ];
+      const EXTRA_LABELS = [
+        { id: 'coffee_lbl', short: 'Coffee Bar', color: '#d97706', pos: [-0.7, 0.08, -2.5], cam: 'lounge' },
+        { id: 'recep_lbl',  short: 'Reception',  color: '#38bdf8', pos: [-1.9, 0.08, 6.2],  cam: 'reception' }
+      ];
+
+      // 3D Desk Coordinates (monitors face -Z when ry=0; chair is at local +Z by 0.78)
+      const ZONE_SEATS = {
+        ceo: [
+          { x: -7.9,  z: -4.4, ry: 0 },
+          { x: -13.2, z: -3.5, ry: Math.PI / 2 },
+          { x: -7.9,  z: -7.8, ry: Math.PI / 2 }
+        ],
+        research: [
+          { x: 7.2,  z: -6.2, ry: 0 },
+          { x: 11.2, z: -6.2, ry: 0 },
+          { x: 7.2,  z: -3.2, ry: Math.PI },
+          { x: 11.2, z: -3.2, ry: Math.PI }
+        ],
+        academic: [
+          { x: -12.0, z: 2.8, ry: 0 },
+          { x: -8.6,  z: 5.2, ry: 0 },
+          { x: -12.0, z: 6.8, ry: Math.PI },
+          { x: -8.6,  z: 2.2, ry: Math.PI }
+        ],
+        tech: [
+          { x: 4.8, z: 3.6, ry: 0 },
+          { x: 7.9, z: 6.2, ry: 0 },
+          { x: 4.8, z: 7.0, ry: Math.PI }
+        ],
+        creative: [
+          { x: 13.0, z: 4.8, ry: 0 },
+          { x: 13.0, z: 7.6, ry: Math.PI }
+        ]
+      };
+
+      const COFFEE_SPOTS = [
+        { x: -2.4, z: -7.0, ry: Math.PI },
+        { x: -0.7, z: -7.0, ry: Math.PI },
+        { x: 1.0,  z: -7.0, ry: Math.PI },
+        { x: -1.6, z: -5.8, ry: Math.PI * 0.85 }
+      ];
+      const REST_SPOTS = [
+        { x: -2.4, z: -4.2, ry: 0.4 },
+        { x: 0.9,  z: -4.2, ry: -0.4 },
+        { x: -0.7, z: -3.1, ry: Math.PI },
+        { x: -2.2, z: -2.8, ry: Math.PI * 0.7 }
+      ];
+
+      const ACTIVITIES = {
+        typing:   { label: 'Typing',    icon: '💻', color: '#10b981', desc: 'Working at desk' },
+        coffee:   { label: 'Coffee',    icon: '☕', color: '#d97706', desc: 'Coffee break at bar' },
+        thinking: { label: 'Thinking',  icon: '💭', color: '#8b5cf6', desc: 'Brainstorming ideas' },
+        resting:  { label: 'Resting',   icon: '🛋️', color: '#38bdf8', desc: 'Relaxing in lounge' },
+        review:   { label: 'Reviewing', icon: '🔍', color: '#f59e0b', desc: 'Checking & reviewing' }
+      };
+
+      const TASK_COLS = [
+        { id: 'todo',        label: 'Queued',         dot: '#64748b' },
+        { id: 'in_progress', label: 'In Progress',    dot: '#10b981' },
+        { id: 'review',      label: 'Needs Approval', dot: '#f59e0b' },
+        { id: 'done',        label: 'Completed',      dot: '#0ea5e9' }
+      ];
+
+      const PIPELINE_STAGES = ['Spec', 'Plan', 'Build', 'Review', 'Preview', 'Live'];
+
+      const DEFAULT_STATE = {
+        activeTab: 'floor',
+        sideTab: 'team',
+        sidebarOpen: false,
+        selectedEmployeeId: 'zarin',
+        zoneFilter: 'all',
+        showLabels: true,
+        darkMode: false, // Bright golden architectural daylight just like ref_new.mp4!
+        autoLife: true,
+        autoRoute: true,
+        employees: [
+          {
+            id: 'zarin', name: 'Zarin Tasnim', role: 'AI Chief of Staff', zone: 'ceo', seatIdx: 0,
+            gender: 'female', color: '#f59e0b', skin: '#f1c29b', hair: '#1e1b2e', hairStyle: 'long', glasses: false,
+            partInWork: 'Manages', model: 'gemini_flash', canTestFirst: true, activity: 'typing',
+            headline: 'Daily briefing & Drive sync',
+            responsibilities: 'Daily routine & task priority set kora, Google Drive/Docs organize kora, ar onno employee-der kaj track kora.',
+            skills: ['Google Drive', 'Daily Ops', 'Team Routing', 'Calendar'],
+            profiles: ['Google Drive', 'Google Docs', 'Daily Calendar', 'Team Tracker']
+          },
+          {
+            id: 'tahmid', name: 'Dr. Tahmid Hasan', role: 'Lead Research Scientist', zone: 'research', seatIdx: 0,
+            gender: 'male', color: '#0284c7', skin: '#e7b58f', hair: '#1f2937', hairStyle: 'short', glasses: true,
+            partInWork: 'Researches', model: 'gemini_pro', canTestFirst: true, activity: 'thinking',
+            headline: 'Battery SoH TinyML model',
+            responsibilities: 'Solar, renewable energy, TinyML, ar battery SoH research; MATLAB/Simulink simulation, dataset analysis, ar paper methodology likha.',
+            skills: ['Solar PV', 'TinyML', 'MATLAB', 'Battery SoH'],
+            profiles: ['MATLAB / Simulink', 'Solar PV Datasets', 'TinyML Benchmarks']
+          },
+          {
+            id: 'nafisa', name: 'Nafisa Karim', role: 'Publication & Profile Lead', zone: 'research', seatIdx: 1,
+            gender: 'female', color: '#0ea5e9', skin: '#f3c6a5', hair: '#2b1d1d', hairStyle: 'long', glasses: false,
+            partInWork: 'Reviews', model: 'auto', canTestFirst: true, activity: 'review',
+            headline: 'IEEE template & ORCID check',
+            responsibilities: 'IEEE/Springer formatting, free & fast journal/conference khuje ber kora, ar ORCID, ResearchGate, Google Scholar profile update rakha.',
+            skills: ['IEEE Format', 'ORCID', 'Google Scholar', 'Springer'],
+            profiles: ['ORCID', 'ResearchGate', 'Google Scholar', 'IEEE / Springer']
+          },
+          {
+            id: 'farhan', name: 'Farhan Sadik', role: 'Hardware & IoT Engineer', zone: 'tech', seatIdx: 0,
+            gender: 'male', color: '#059669', skin: '#e5b288', hair: '#111827', hairStyle: 'short', glasses: false,
+            partInWork: 'Makes things', model: 'tinyml_local', canTestFirst: true, activity: 'typing',
+            headline: 'ESP32-S2 sensor wiring',
+            responsibilities: 'ESP32 / ESP32-S2 coding (Arduino IDE), sensor wiring, circuit schematic design, ar hardware bug/error solve kora.',
+            skills: ['ESP32-S2', 'Arduino IDE', 'INA219', 'Circuits'],
+            profiles: ['ESP32 / Arduino IDE', 'Circuit Schematics', 'IoT Telemetry']
+          },
+          {
+            id: 'raisa', name: 'Raisa Chowdhury', role: 'Full-Stack & AI Developer', zone: 'tech', seatIdx: 1,
+            gender: 'female', color: '#10b981', skin: '#f2c4a0', hair: '#261c2c', hairStyle: 'bun', glasses: true,
+            partInWork: 'Makes things', model: 'claude_sonnet', canTestFirst: true, activity: 'typing',
+            headline: 'SHAMS AI API & Vercel build',
+            responsibilities: 'Web app & AI project (SHAMS AI, Aladdin.Ai, Acash) build kora, API/Firebase integration, GitHub repo manage, ar Vercel deploy kora.',
+            skills: ['Web apps', 'APIs & Firebase', 'GitHub', 'Vercel'],
+            profiles: ['GitHub', 'Vercel', 'Firebase', 'SHAMS AI / Aladdin.Ai / Acash']
+          },
+          {
+            id: 'samiul', name: 'Samiul Islam', role: 'EEE Academic Assistant', zone: 'academic', seatIdx: 0,
+            gender: 'male', color: '#6366f1', skin: '#eab892', hair: '#1e293b', hairStyle: 'short', glasses: false,
+            partInWork: 'Advises', model: 'gemini_flash', canTestFirst: false, activity: 'coffee',
+            headline: 'Quick coffee before viva',
+            responsibilities: 'University coursework, assignment, lab report, exam preparation, viva/quiz practice, ar kothin EEE topic sohoj kore bujhano.',
+            skills: ['EEE Theory', 'Lab Reports', 'Viva Prep', 'Assignments'],
+            profiles: ['EEE Coursework', 'Lab Reports', 'Exam & Viva Notes']
+          },
+          {
+            id: 'maliha', name: 'Maliha Rahman', role: 'Higher Studies Advisor', zone: 'academic', seatIdx: 1,
+            gender: 'female', color: '#8b5cf6', skin: '#f4c7a6', hair: '#2c1f24', hairStyle: 'long', glasses: false,
+            partInWork: 'Advises', model: 'gpt4o', canTestFirst: true, activity: 'review',
+            headline: 'Germany MSc shortlist ready',
+            responsibilities: 'Funded MSc/PhD roadmap (Germany, USA, Canada, France), university shortlist, professor email, SOP/CV ready kora, ar scholarship track kora.',
+            skills: ['DAAD / MSc', 'Cold Emails', 'SOP & CV', 'Scholarships'],
+            profiles: ['Germany / USA / Canada / France', 'SOP & Academic CV', 'Scholarships']
+          },
+          {
+            id: 'arafat', name: 'Arafat Hossain', role: 'Brand & Portfolio Manager', zone: 'creative', seatIdx: 0,
+            gender: 'male', color: '#f43f5e', skin: '#e8b68e', hair: '#1f1d2e', hairStyle: 'short', glasses: false,
+            partInWork: 'Makes things', model: 'gpt4o', canTestFirst: true, activity: 'resting',
+            headline: 'Chilling after brand deck',
+            responsibilities: 'MUHIB CREATIONS™ branding, Google Sites e-portfolio update, presentation slide/logo banano, ar LinkedIn/social content ready kora.',
+            skills: ['Branding', 'e-Portfolio', 'Slides', 'LinkedIn'],
+            profiles: ['Google Sites e-Portfolio', 'LinkedIn', 'Brand Deck & Logo']
+          }
+        ],
+        tasks: [
+          { id: 't1', title: 'Organize weekly priority board & sync Drive folders', employeeId: 'zarin', zone: 'ceo', model: 'gemini_flash', priority: 'high', status: 'in_progress', project: 'Daily Ops', estTokens: 4.2 },
+          { id: 't2', title: 'Compare TinyML regression models for Battery SoH dataset', employeeId: 'tahmid', zone: 'research', model: 'gemini_pro', priority: 'high', status: 'in_progress', project: 'Solar TinyML Paper', estTokens: 18.5 },
+          { id: 't3', title: 'Format manuscript in IEEE two-column & check fast free journals', employeeId: 'nafisa', zone: 'research', model: 'auto', priority: 'high', status: 'review', project: 'Solar TinyML Paper', estTokens: 9.0 },
+          { id: 't4', title: 'Debug ESP32-S2 INA219 voltage/current sensor calibration', employeeId: 'farhan', zone: 'tech', model: 'tinyml_local', priority: 'medium', status: 'in_progress', project: 'Solar IoT Node', estTokens: 3.1 },
+          { id: 't5', title: 'Integrate Firebase auth & push SHAMS AI preview to Vercel', employeeId: 'raisa', zone: 'tech', model: 'claude_sonnet', priority: 'high', status: 'in_progress', project: 'SHAMS AI', estTokens: 22.0 },
+          { id: 't6', title: 'Prepare concise viva Q&A pack for Power Systems lab', employeeId: 'samiul', zone: 'academic', model: 'gemini_flash', priority: 'medium', status: 'todo', project: 'EEE Prep', estTokens: 5.4 },
+          { id: 't7', title: 'Draft cold email + tailored CV for 3 German energy labs', employeeId: 'maliha', zone: 'academic', model: 'gpt4o', priority: 'high', status: 'review', project: 'MSc/PhD Roadmap', estTokens: 11.2 },
+          { id: 't8', title: 'Refresh MUHIB CREATIONS™ e-portfolio hero & LinkedIn post', employeeId: 'arafat', zone: 'creative', model: 'gpt4o', priority: 'low', status: 'done', project: 'MUHIB Branding', estTokens: 7.5 }
+        ],
+        approvals: [
+          { id: 'a1', title: 'Approve IEEE Formatting & ORCID Update Package', employeeId: 'nafisa', channel: 'ORCID / IEEE', summary: 'Manuscript references converted to IEEE style, 3 zero-APC fast-review conferences shortlisted, and ORCID bio synced.', status: 'pending', time: '12m ago' },
+          { id: 'a2', title: 'Approve Germany Funded MSc Shortlist & Professor Email', employeeId: 'maliha', channel: 'DAAD / Email', summary: 'Shortlisted TU Munich, RWTH Aachen, and KIT renewable energy tracks with tailored cold emails.', status: 'pending', time: '34m ago' },
+          { id: 'a3', title: 'Approve SHAMS AI Staging Deploy to Vercel', employeeId: 'raisa', channel: 'GitHub → Vercel', summary: 'Responsive chat workspace, clean API proxy, and Firebase rules ready for staging preview URL.', status: 'pending', time: '1h ago' },
+          { id: 'a4', title: 'Approve LinkedIn Showcase Post for MUHIB CREATIONS™', employeeId: 'arafat', channel: 'LinkedIn', summary: 'Visual slide deck highlighting SHAMS AI, Aladdin.Ai, Acash, and your Solar research journey.', status: 'approved', time: '2h ago' }
+        ],
+        projects: [
+          { id: 'p1', name: 'SHAMS AI', ownerId: 'raisa', zone: 'tech', stage: 4, note: 'Preview staging ready for CEO approval' },
+          { id: 'p2', name: 'Aladdin.Ai', ownerId: 'raisa', zone: 'tech', stage: 2, note: 'Core workflow prompts & API modules' },
+          { id: 'p3', name: 'Acash', ownerId: 'raisa', zone: 'tech', stage: 3, note: 'UI polish & ledger check' },
+          { id: 'p4', name: 'Solar TinyML Battery SoH Paper', ownerId: 'tahmid', zone: 'research', stage: 3, note: 'Methodology done, IEEE formatting under review' },
+          { id: 'p5', name: 'ESP32-S2 Solar Telemetry Rig', ownerId: 'farhan', zone: 'tech', stage: 2, note: 'Sensor wiring + INA219 calibration' },
+          { id: 'p6', name: 'Funded MSc/PhD Roadmap 2027', ownerId: 'maliha', zone: 'academic', stage: 3, note: 'Germany/USA/Canada/France shortlist ready' },
+          { id: 'p7', name: 'MUHIB CREATIONS™ e-Portfolio', ownerId: 'arafat', zone: 'creative', stage: 5, note: 'Google Sites & LinkedIn assets live' }
+        ],
+        chats: {
+          zarin:  [{ from: 'agent', text: "Assalamu Alaikum Muhib! Welcome to the upgraded MUHIB CREATIONS™ AI Studio. Notun employee hire korle amader Reception Robot NOVA take shobar sathe porichoy koriye dibe!", time: '09:05' }],
+          tahmid: [{ from: 'agent', text: "Solar PV + Battery SoH research niye Gemini 2.5 Pro mode-e kaj korchi. Methodology ready!", time: '09:12' }],
+          nafisa: [{ from: 'agent', text: "IEEE two-column draft ready! Auto Router use kore fast checks korchi.", time: '09:18' }],
+          farhan: [{ from: 'agent', text: "ESP32-S2 oscilloscope & INA219 calibration cholche — local TinyML mode super fast!", time: '09:24' }],
+          raisa:  [{ from: 'agent', text: "Claude Sonnet 4 diye SHAMS AI staging build ready! Approve korle Vercel deploy korbo.", time: '09:30' }],
+          samiul: [{ from: 'agent', text: "Coffee bar-e ektu espresso nicchi ☕ — kono EEE viva ba lab lagle bolo!", time: '09:35' }],
+          maliha: [{ from: 'agent', text: "Germany funded MSc shortlist ar cold email draft ready korechi!", time: '09:41' }],
+          arafat: [{ from: 'agent', text: "Brand deck shesh kore ektu lounge-e rest nicchi! Notun design lagle bolo.", time: '09:48' }]
+        },
+        activity: [
+          { id: 'ev1', empId: 'zarin',  text: 'Synced campus priority board & model router', time: '09:05' },
+          { id: 'ev2', empId: 'nafisa', text: 'Submitted IEEE formatting + ORCID update for approval', time: '09:18' },
+          { id: 'ev3', empId: 'samiul', text: 'Stopped by Coffee Bar for espresso ☕', time: '09:35' },
+          { id: 'ev4', empId: 'maliha', text: 'Prepared Germany MSc professor email draft', time: '09:41' },
+          { id: 'ev5', empId: 'arafat', text: 'Finished portfolio deck & heading to lounge', time: '09:48' }
+        ]
+      };
+
+      const clone = (o) => JSON.parse(JSON.stringify(o));
+      function loadState() {
+        try {
+          let raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) {
+            for (const lk of LEGACY_KEYS) {
+              raw = localStorage.getItem(lk);
+              if (raw) break;
+            }
+          }
+          if (!raw) return clone(DEFAULT_STATE);
+          const parsed = JSON.parse(raw);
+          const loaded = Object.assign(clone(DEFAULT_STATE), parsed);
+          loaded.employees = (loaded.employees || []).map((e, i) => ({
+            gender: i % 2 === 0 ? 'female' : 'male',
+            hairStyle: ['long', 'short', 'long', 'short', 'bun', 'short', 'long', 'short'][i % 8],
+            glasses: e.id === 'tahmid' || e.id === 'raisa',
+            partInWork: e.partInWork || 'Makes things',
+            model: e.model && AI_MODELS[e.model] ? e.model : 'auto',
+            canTestFirst: e.canTestFirst ?? true,
+            skills: Array.isArray(e.skills) && e.skills.length ? e.skills : (e.profiles || ['General']).slice(0, 4),
+            activity: e.activity && ACTIVITIES[e.activity] ? e.activity : 'typing',
+            ...e
+          }));
+          loaded.tasks = (loaded.tasks || []).map(t => ({
+            model: t.model && AI_MODELS[t.model] ? t.model : (getEmpSafe(loaded.employees, t.employeeId)?.model || 'auto'),
+            estTokens: t.estTokens || +(4 + Math.random() * 14).toFixed(1),
+            ...t
+          }));
+          if (!loaded.employees.length) loaded.employees = clone(DEFAULT_STATE.employees);
+          if (!loaded.employees.some(e => e.id === loaded.selectedEmployeeId)) loaded.selectedEmployeeId = loaded.employees[0].id;
+          if (window.innerWidth < 1024) loaded.sidebarOpen = false;
+          return loaded;
+        } catch {
+          return clone(DEFAULT_STATE);
+        }
+      }
+      function getEmpSafe(arr, id) { return (arr || []).find(e => e.id === id) || arr?.[0]; }
+
+      let state = loadState();
+      const saveState = () => { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {} };
+
+      const getEmp = (id) => state.employees.find(e => e.id === id) || state.employees[0];
+      const getZone = (id) => ZONES.find(z => z.id === id) || ZONES[0];
+      const getModel = (id) => AI_MODELS[id] || AI_MODELS.auto;
+      const uid = (p) => `${p}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 5)}`;
+      const nowTime = () => new Date().toTimeString().slice(0, 5);
+      const esc = (s) => String(s ?? '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+      const shortName = (n) => {
+        const p = String(n || '').trim().split(/\s+/);
+        return (p.length >= 2 && /^(dr|prof|engr|mr|ms|mrs)\.?$/i.test(p[0])) ? `${p[0]} ${p[1]}` : (p[0] || '');
+      };
+      const initialChar = (n) => {
+        const p = String(n || '').trim().split(/\s+/);
+        return (p.length >= 2 && /^(dr|prof|engr|mr|ms|mrs)\.?$/i.test(p[0])) ? (p[1][0] || 'A').toUpperCase() : (p[0]?.[0] || 'A').toUpperCase();
+      };
+
+      function logActivity(empId, text) {
+        state.activity.unshift({ id: uid('ev'), empId, text, time: nowTime() });
+        if (state.activity.length > 50) state.activity.length = 50;
+      }
+
+      function toast(msg, tone = 'info') {
+        const root = document.getElementById('toast-root');
+        const el = document.createElement('div');
+        const ring = tone === 'success' ? 'border-emerald-500/60' : tone === 'warn' ? 'border-amber-500/60' : 'border-sky-500/40';
+        el.className = `toast-anim glass-panel pointer-events-auto px-3.5 py-2 rounded-xl border ${ring} text-xs font-semibold max-w-xs`;
+        el.textContent = msg;
+        root.appendChild(el);
+        setTimeout(() => { el.style.opacity = '0'; el.style.transition = 'opacity .25s'; setTimeout(() => el.remove(), 260); }, 2900);
+      }
+
+      // =========================================================================
+      // THREE.JS CAMPUS ARCHITECTURE (inspired directly by Drive ref_new.mp4!)
+      // =========================================================================
+      let scene, camera, renderer, controls, raycaster, pointer;
+      let ambientLight, hemiLight, sunLight, cafeLight, recepLight, techLight;
+      let serverLeds = [], treeCrowns = [], globeMesh = null;
+      let robot = null;
+      let agentEntities = new Map();
+      let zoneLabelEls = new Map();
+      let envMaterials = {};
+      let camGoal = null;
+      let clock = new THREE.Clock();
+
+      // Guided Onboarding Robot Tour State
+      let activeTour = null; // { newEmpId, hostId, stepIndex, steps: [...] }
+
+      // Procedural Textures
+      function createStoneTileTexture() {
+        const c = document.createElement('canvas'); c.width = 512; c.height = 512;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#e7dfd1'; ctx.fillRect(0, 0, 512, 512);
+        for (let y = 0; y < 512; y += 64) {
+          for (let x = 0; x < 512; x += 64) {
+            const d = ((Math.sin(x * 0.1 + y * 0.07) * 0.5 + 0.5) * 10);
+            ctx.fillStyle = `rgb(${232 - d}, ${223 - d}, ${209 - d})`;
+            ctx.fillRect(x + 1, y + 1, 62, 62);
+          }
+        }
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(8, 5);
+        return tex;
+      }
+
+      function createGrassTexture() {
+        const c = document.createElement('canvas'); c.width = 256; c.height = 256;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#6da356'; ctx.fillRect(0, 0, 256, 256);
+        for (let i = 0; i < 650; i++) {
+          const x = Math.random() * 256, y = Math.random() * 256;
+          ctx.fillStyle = i % 2 === 0 ? 'rgba(134, 197, 102, 0.35)' : 'rgba(63, 108, 49, 0.35)';
+          ctx.fillRect(x, y, 4, 4);
+        }
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(16, 12);
+        return tex;
+      }
+
+      function createWoodSlatTexture() {
+        const c = document.createElement('canvas'); c.width = 256; c.height = 256;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#2e221b'; ctx.fillRect(0, 0, 256, 256);
+        for (let x = 0; x < 256; x += 12) {
+          ctx.fillStyle = '#9c6f44'; ctx.fillRect(x, 0, 8, 256);
+        }
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(3, 1);
+        return tex;
+      }
+
+      function createBrandSignTexture(text1 = 'MUHIB CREATIONS™', text2 = 'AI COMMAND STUDIO', bg = '#2b2019', accent = '#f59e0b') {
+        const c = document.createElement('canvas'); c.width = 512; c.height = 140;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = bg; ctx.fillRect(0, 0, 512, 140);
+        ctx.strokeStyle = accent; ctx.lineWidth = 4; ctx.strokeRect(8, 8, 496, 124);
+        ctx.fillStyle = '#fef3c7'; ctx.font = '800 38px system-ui, sans-serif';
+        ctx.textAlign = 'center'; ctx.fillText(text1, 256, 68);
+        ctx.fillStyle = accent; ctx.font = '700 20px system-ui, sans-serif';
+        ctx.fillText(text2, 256, 108);
+        return new THREE.CanvasTexture(c);
+      }
+
+      function createWhiteboardTexture() {
+        const c = document.createElement('canvas'); c.width = 512; c.height = 256;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, 512, 256);
+        ctx.strokeStyle = '#334155'; ctx.lineWidth = 10; ctx.strokeRect(5, 5, 502, 246);
+        ctx.fillStyle = '#0f172a'; ctx.font = '700 22px system-ui, sans-serif';
+        ctx.fillText('Solar PV & TinyML Battery SoH', 24, 42);
+        ctx.strokeStyle = '#0284c7'; ctx.lineWidth = 5;
+        ctx.beginPath(); ctx.moveTo(30, 210); ctx.lineTo(130, 165); ctx.lineTo(240, 140); ctx.lineTo(360, 95); ctx.lineTo(475, 72); ctx.stroke();
+        ctx.strokeStyle = '#10b981'; ctx.lineWidth = 4; ctx.setLineDash([10, 6]);
+        ctx.beginPath(); ctx.moveTo(30, 225); ctx.lineTo(160, 185); ctx.lineTo(290, 130); ctx.lineTo(475, 105); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = '#0284c7'; ctx.font = '600 16px monospace'; ctx.fillText('RMSE: 0.014', 350, 212);
+        ctx.fillStyle = '#10b981'; ctx.fillText('ESP32-S2 Ready', 340, 236);
+        return new THREE.CanvasTexture(c);
+      }
+
+      function createSolarTexture() {
+        const c = document.createElement('canvas'); c.width = 256; c.height = 256;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#0c4a6e'; ctx.fillRect(0, 0, 256, 256);
+        ctx.strokeStyle = '#7dd3fc'; ctx.lineWidth = 3;
+        for (let i = 0; i <= 256; i += 32) {
+          ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, 256); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(256, i); ctx.stroke();
+        }
+        return new THREE.CanvasTexture(c);
+      }
+
+      function createEaselTexture() {
+        const c = document.createElement('canvas'); c.width = 256; c.height = 256;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#fff1f2'; ctx.fillRect(0, 0, 256, 256);
+        ['#f43f5e', '#f59e0b', '#0ea5e9', '#10b981'].forEach((col, i) => {
+          ctx.fillStyle = col;
+          ctx.beginPath(); ctx.arc(54 + i * 50, 90, 20, 0, Math.PI * 2); ctx.fill();
+        });
+        ctx.fillStyle = '#0f172a'; ctx.font = '800 22px system-ui, sans-serif';
+        ctx.textAlign = 'center'; ctx.fillText('BRAND KIT', 128, 170);
+        ctx.fillStyle = '#64748b'; ctx.font = '600 13px system-ui, sans-serif';
+        ctx.fillText('MUHIB CREATIONS™', 128, 202);
+        return new THREE.CanvasTexture(c);
+      }
+
+      function createMonitorCanvas(accentHex, screenMode = 'code') {
+        const c = document.createElement('canvas'); c.width = 256; c.height = 144;
+        const ctx = c.getContext('2d');
+        const tex = new THREE.CanvasTexture(c);
+        drawMonitorFrame(ctx, accentHex, 0, 'typing', screenMode);
+        tex.needsUpdate = true;
+        return { canvas: c, ctx, tex, screenMode };
+      }
+
+      function drawMonitorFrame(ctx, accentHex, tick, activity, mode = 'code') {
+        ctx.fillStyle = '#0b1120'; ctx.fillRect(0, 0, 256, 144);
+        ctx.fillStyle = activity === 'review' ? '#f59e0b' : accentHex;
+        ctx.fillRect(0, 0, 256, 18);
+        if (mode === 'scope') {
+          ctx.strokeStyle = '#1e3a5f'; ctx.lineWidth = 1;
+          for (let y = 26; y < 144; y += 22) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(256, y); ctx.stroke(); }
+          ctx.strokeStyle = '#22c55e'; ctx.lineWidth = 3; ctx.beginPath();
+          for (let x = 0; x < 256; x += 4) {
+            const y = 82 + Math.sin(x * 0.08 + tick * 2.5) * 30;
+            x === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+          }
+          ctx.stroke(); return;
+        }
+        if (mode === 'slides') {
+          ctx.fillStyle = accentHex; ctx.fillRect(18, 34, 96, 86);
+          ctx.fillStyle = '#f8fafc'; ctx.fillRect(128, 38, 108, 18);
+          ctx.fillStyle = '#94a3b8'; ctx.fillRect(128, 66, 92, 9);
+          ctx.fillStyle = '#94a3b8'; ctx.fillRect(128, 84, 72, 9);
+          ctx.fillStyle = '#f59e0b'; ctx.fillRect(128, 104, 58, 16);
+          return;
+        }
+        const offset = Math.floor(tick * 2) % 10;
+        for (let i = 0; i < 7; i++) {
+          const w = 50 + ((i * 37 + offset * 13) % 165);
+          ctx.fillStyle = i % 3 === 0 ? (activity === 'review' ? '#fbbf24' : '#38bdf8') : 'rgba(148,163,184,0.65)';
+          ctx.fillRect(16, 28 + i * 15, w, 7);
+        }
+      }
+
+      function initThree() {
+        const wrap = document.getElementById('canvas-wrap');
+        if (!window.THREE || !THREE.OrbitControls) {
+          document.getElementById('webgl-fallback').classList.remove('hidden');
+          document.getElementById('webgl-fallback').classList.add('flex');
+          return;
+        }
+        try {
+          scene = new THREE.Scene();
+
+          camera = new THREE.PerspectiveCamera(40, wrap.clientWidth / wrap.clientHeight, 0.2, 220);
+          const isPortrait = wrap.clientHeight > wrap.clientWidth;
+          camera.position.set(isPortrait ? 0 : 0.5, isPortrait ? 28 : 22, isPortrait ? 38 : 31);
+
+          renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+          renderer.setSize(wrap.clientWidth, wrap.clientHeight);
+          renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+          renderer.shadowMap.enabled = true;
+          renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+          wrap.appendChild(renderer.domElement);
+
+          controls = new THREE.OrbitControls(camera, renderer.domElement);
+          controls.enableDamping = true;
+          controls.dampingFactor = 0.065;
+          controls.maxPolarAngle = Math.PI / 2.15;
+          controls.minPolarAngle = 0.18;
+          controls.minDistance = 5;
+          controls.maxDistance = 60;
+          controls.target.set(0, 0.6, 0.8);
+
+          raycaster = new THREE.Raycaster();
+          pointer = new THREE.Vector2();
+
+          ambientLight = new THREE.AmbientLight(0xffffff, 0.45);
+          scene.add(ambientLight);
+          hemiLight = new THREE.HemisphereLight(0xfef9ee, 0x5c5346, 0.58);
+          scene.add(hemiLight);
+
+          sunLight = new THREE.DirectionalLight(0xfff5e4, 1.18);
+          sunLight.position.set(16, 28, 20);
+          sunLight.castShadow = true;
+          sunLight.shadow.mapSize.set(2048, 2048);
+          sunLight.shadow.camera.near = 4; sunLight.shadow.camera.far = 85;
+          const d = 28;
+          sunLight.shadow.camera.left = -d; sunLight.shadow.camera.right = d;
+          sunLight.shadow.camera.top = d; sunLight.shadow.camera.bottom = -d;
+          sunLight.shadow.bias = -0.0004;
+          scene.add(sunLight);
+
+          cafeLight = new THREE.PointLight(0xffb76b, 0.85, 13);
+          cafeLight.position.set(-0.7, 3.2, -6.2); scene.add(cafeLight);
+          recepLight = new THREE.PointLight(0xfff7ed, 0.6, 12);
+          recepLight.position.set(-1.9, 3.2, 3.0); scene.add(recepLight);
+          techLight = new THREE.PointLight(0x34d399, 0.35, 11);
+          techLight.position.set(7.6, 2.5, 2.5); scene.add(techLight);
+
+          buildOutdoorCampus();
+          buildOfficeInterior();
+          buildZoneLabels();
+          buildReceptionRobot();
+          buildMuhibCEO();
+          syncAllEmployeeMeshes();
+          applyLightingTheme();
+
+          let downX = 0, downY = 0;
+          renderer.domElement.addEventListener('pointerdown', (e) => {
+            downX = e.clientX; downY = e.clientY;
+            camGoal = null;
+          });
+          renderer.domElement.addEventListener('pointerup', (e) => {
+            if (Math.hypot(e.clientX - downX, e.clientY - downY) > 6) return;
+            const rect = renderer.domElement.getBoundingClientRect();
+            pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+            pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+            raycaster.setFromCamera(pointer, camera);
+
+            const targets = [];
+            if (robot) targets.push(robot.group);
+            agentEntities.forEach(ent => {
+              if (ent.charGroup) targets.push(ent.charGroup);
+              if (ent.deskGroup) targets.push(ent.deskGroup);
+            });
+            const hits = raycaster.intersectObjects(targets, true);
+            for (const hit of hits) {
+              let obj = hit.object;
+              while (obj && !obj.userData.empId && !obj.userData.isRobot) obj = obj.parent;
+              if (obj?.userData?.isRobot) { startOnboardingTour(state.selectedEmployeeId); return; }
+              if (obj?.userData?.empId) { selectEmployee(obj.userData.empId, true); return; }
+            }
+          });
+
+          window.addEventListener('resize', () => {
+            camera.aspect = wrap.clientWidth / wrap.clientHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(wrap.clientWidth, wrap.clientHeight);
+          });
+
+          animate();
+        } catch (err) {
+          document.getElementById('webgl-fallback').classList.remove('hidden');
+          document.getElementById('webgl-fallback').classList.add('flex');
+          document.getElementById('webgl-fallback-msg').textContent = String(err.message || err);
+        }
+      }
+
+      function applyLightingTheme() {
+        document.documentElement.classList.toggle('dark', state.darkMode);
+        document.getElementById('btn-theme').textContent = state.darkMode ? '☀️' : '🌙';
+        if (!scene) return;
+        if (state.darkMode) {
+          scene.background = new THREE.Color(0x0b1220);
+          scene.fog = new THREE.FogExp2(0x0b1220, 0.011);
+          ambientLight.intensity = 0.28;
+          hemiLight.intensity = 0.28;
+          sunLight.intensity = 0.45; sunLight.color.setHex(0x93c5fd);
+          cafeLight.intensity = 1.65;
+          recepLight.intensity = 1.4;
+          techLight.intensity = 1.1;
+          if (envMaterials.grass) envMaterials.grass.color.setHex(0x2a4526);
+          if (envMaterials.wall) envMaterials.wall.color.setHex(0x26262a);
+        } else {
+          // Warm golden-hour sunlit campus just like ref_new.mp4!
+          scene.background = new THREE.Color(0xdbe8f3);
+          scene.fog = new THREE.FogExp2(0xdbe8f3, 0.0075);
+          ambientLight.intensity = 0.56;
+          hemiLight.intensity = 0.68;
+          sunLight.intensity = 1.18; sunLight.color.setHex(0xfff5e4);
+          cafeLight.intensity = 0.72;
+          recepLight.intensity = 0.48;
+          techLight.intensity = 0.25;
+          if (envMaterials.grass) envMaterials.grass.color.setHex(0xffffff);
+          if (envMaterials.wall) envMaterials.wall.color.setHex(0xf1ece3);
+        }
+        agentEntities.forEach(ent => {
+          if (ent.lampLight) ent.lampLight.intensity = state.darkMode ? 1.15 : 0.14;
+        });
+      }
+
+      // ================= OUTDOOR CAMPUS (ROAD, BIKE LANE, SOLAR LAMPS, TREES) =================
+      function buildOutdoorCampus() {
+        const campus = new THREE.Group();
+
+        // Expansive lush grass lawn
+        const grassMat = new THREE.MeshStandardMaterial({ map: createGrassTexture(), roughness: 0.95 });
+        envMaterials.grass = grassMat;
+        const lawn = new THREE.Mesh(new THREE.PlaneGeometry(110, 90), grassMat);
+        lawn.rotation.x = -Math.PI / 2; lawn.position.y = -0.18; lawn.receiveShadow = true;
+        campus.add(lawn);
+
+        // Front Concrete Sidewalk
+        const sidewalkMat = new THREE.MeshStandardMaterial({ color: 0xcbd2d9, roughness: 0.85 });
+        const sidewalk = new THREE.Mesh(new THREE.BoxGeometry(84, 0.16, 2.2), sidewalkMat);
+        sidewalk.position.set(0, -0.09, 11.4); sidewalk.receiveShadow = true; campus.add(sidewalk);
+
+        // Green Bike Lane (signature detail from ref_new.mp4!)
+        const bikeLane = new THREE.Mesh(new THREE.PlaneGeometry(84, 1.35), new THREE.MeshStandardMaterial({ color: 0x3b8c6e, roughness: 0.85 }));
+        bikeLane.rotation.x = -Math.PI / 2; bikeLane.position.set(0, -0.02, 13.3); bikeLane.receiveShadow = true;
+        campus.add(bikeLane);
+
+        // Asphalt Street
+        const road = new THREE.Mesh(new THREE.PlaneGeometry(90, 6.2), new THREE.MeshStandardMaterial({ color: 0x3c4148, roughness: 0.92 }));
+        road.rotation.x = -Math.PI / 2; road.position.set(0, -0.03, 17.1); road.receiveShadow = true;
+        campus.add(road);
+
+        // White Dashed Lane Markings
+        const dashMat = new THREE.MeshBasicMaterial({ color: 0xf1f5f9 });
+        for (let x = -38; x <= 38; x += 4.2) {
+          const dash = new THREE.Mesh(new THREE.PlaneGeometry(2.0, 0.16), dashMat);
+          dash.rotation.x = -Math.PI / 2; dash.position.set(x, -0.015, 17.1);
+          campus.add(dash);
+        }
+        // Entrance crosswalk stripes
+        for (let z = 14.6; z <= 19.6; z += 0.9) {
+          const stripe = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 0.42), dashMat);
+          stripe.rotation.x = -Math.PI / 2; stripe.position.set(-1.9, -0.012, z);
+          campus.add(stripe);
+        }
+
+        // Street Solar Lamps (from ref_new.mp4 — fits Muhib's Solar theme!)
+        const poleMat = new THREE.MeshStandardMaterial({ color: 0x1f2937, metalness: 0.7, roughness: 0.35 });
+        const solarMat = new THREE.MeshStandardMaterial({ map: createSolarTexture(), roughness: 0.25, metalness: 0.5 });
+        [-11.5, 2.2, 13.5].forEach(lx => {
+          const lamp = new THREE.Group();
+          lamp.position.set(lx, 0, 12.2);
+          const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.11, 4.6, 8), poleMat);
+          pole.position.y = 2.3; pole.castShadow = true; lamp.add(pole);
+          const panel = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.06, 0.75), solarMat);
+          panel.position.set(0, 4.7, 0); panel.rotation.x = 0.4; panel.castShadow = true; lamp.add(panel);
+          const head = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.1, 0.26), new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0xfbbf24, emissiveIntensity: 0.8 }));
+          head.position.set(0, 4.35, 0.42); lamp.add(head);
+          campus.add(lamp);
+        });
+
+        // Lush Trees surrounding the Campus
+        treeCrowns = [];
+        const trunkMat = new THREE.MeshStandardMaterial({ color: 0x5c4033, roughness: 0.9 });
+        const leafMats = [
+          new THREE.MeshStandardMaterial({ color: 0x3b7a37, roughness: 0.85 }),
+          new THREE.MeshStandardMaterial({ color: 0x4e9445, roughness: 0.82 }),
+          new THREE.MeshStandardMaterial({ color: 0x65a94c, roughness: 0.8 })
+        ];
+        const addTree = (tx, tz, scale = 1) => {
+          const tg = new THREE.Group();
+          tg.position.set(tx, -0.15, tz);
+          const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.24 * scale, 0.34 * scale, 2.4 * scale, 7), trunkMat);
+          trunk.position.y = 1.2 * scale; trunk.castShadow = true; tg.add(trunk);
+          const crown = new THREE.Group();
+          crown.position.y = 2.9 * scale;
+          [[0, 0.6, 0, 1.8], [-1.0, 0.1, 0.6, 1.3], [1.1, 0.0, -0.4, 1.35], [0.2, 0.3, -1.0, 1.25], [-0.3, 1.2, 0.2, 1.15]].forEach(([ox, oy, oz, r], i) => {
+            const b = new THREE.Mesh(new THREE.DodecahedronGeometry(r * scale, 1), leafMats[i % leafMats.length]);
+            b.position.set(ox * scale, oy * scale, oz * scale); b.castShadow = true; crown.add(b);
+          });
+          tg.add(crown);
+          campus.add(tg);
+          treeCrowns.push({ crown, phase: Math.random() * 6.28 });
+        };
+
+        // Back forest row
+        [-19, -13, -7, -1, 5, 11, 17].forEach((tx, i) => addTree(tx, -14.2 + (i % 2) * 0.8, 1.05 + (i % 3) * 0.15));
+        // Side trees
+        [-20.5, -19.8].forEach((tx, i) => addTree(tx, -5 + i * 9, 1.0));
+        [19.8, 20.5].forEach((tx, i) => addTree(tx, -5 + i * 9, 1.05));
+
+        scene.add(campus);
+      }
+
+      // ================= MODERN OFFICE INTERIOR (Dev Studio Vibe!) =================
+      function buildOfficeInterior() {
+        const office = new THREE.Group();
+
+        // Warm stone tile building floor plate (32 x 21)
+        const floor = new THREE.Mesh(
+          new THREE.BoxGeometry(32, 0.32, 21),
+          new THREE.MeshStandardMaterial({ map: createStoneTileTexture(), roughness: 0.68, metalness: 0.03 })
+        );
+        floor.position.set(0, -0.06, 0); floor.receiveShadow = true;
+        office.add(floor);
+
+        // Matte black aluminum frame & clear glass material
+        const blackFrame = new THREE.MeshStandardMaterial({ color: 0x18181b, roughness: 0.38, metalness: 0.65 });
+        const glassMat = new THREE.MeshPhysicalMaterial({ color: 0xdbeafe, transparent: true, opacity: 0.16, roughness: 0.08, metalness: 0.1, depthWrite: false });
+        const wallMat = new THREE.MeshStandardMaterial({ color: 0xf1ece3, roughness: 0.85 });
+        envMaterials.wall = wallMat;
+
+        // Subtle zone floor rugs
+        const addRug = (x, z, w, d, color, op = 0.2) => {
+          const r = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshStandardMaterial({ color, transparent: true, opacity: op, roughness: 0.95 }));
+          r.rotation.x = -Math.PI / 2; r.position.set(x, 0.11, z); r.receiveShadow = true; office.add(r);
+        };
+        addRug(-10.6, -5.8, 9.2, 7.8, 0xd97706, 0.16); // CEO Suite
+        addRug(-0.7,  -5.6, 8.2, 7.2, 0x92400e, 0.14); // Coffee Bar & Lounge
+        addRug(9.9,   -5.8, 10.6, 7.8, 0x0284c7, 0.14); // Research Lab
+        addRug(-11.1,  4.4,  8.2, 9.6, 0x4f46e5, 0.13); // Academic Desk
+        addRug(6.5,    4.4,  6.8, 9.6, 0x059669, 0.13); // Tech Hub
+        addRug(13.2,   4.4,  4.2, 9.6, 0xe11d48, 0.13); // Creative Studio
+
+        // Low Back Architectural Wall with Black Cap
+        const backWall = new THREE.Mesh(new THREE.BoxGeometry(32.2, 2.9, 0.28), wallMat);
+        backWall.position.set(0, 1.45, -10.5); backWall.receiveShadow = true; office.add(backWall);
+
+        // Glass Partition Helper (sleek black mullions like ref_new.mp4!)
+        const addGlassPartition = (x1, z1, x2, z2, h = 2.45) => {
+          const dx = x2 - x1, dz = z2 - z1, len = Math.hypot(dx, dz);
+          const g = new THREE.Group();
+          g.position.set((x1 + x2) / 2, h / 2, (z1 + z2) / 2);
+          g.rotation.y = -Math.atan2(dz, dx);
+          g.add(new THREE.Mesh(new THREE.BoxGeometry(len, h, 0.05), glassMat));
+          const top = new THREE.Mesh(new THREE.BoxGeometry(len + 0.04, 0.08, 0.09), blackFrame);
+          top.position.y = h / 2; g.add(top);
+          const bot = new THREE.Mesh(new THREE.BoxGeometry(len + 0.04, 0.08, 0.09), blackFrame);
+          bot.position.y = -h / 2 + 0.04; g.add(bot);
+          const segs = Math.max(2, Math.round(len / 2.6));
+          for (let i = 0; i <= segs; i++) {
+            const p = new THREE.Mesh(new THREE.BoxGeometry(0.06, h, 0.08), blackFrame);
+            p.position.x = -len / 2 + (len * i) / segs; g.add(p);
+          }
+          office.add(g);
+        };
+
+        // Room Dividers (leaving clean wide doorways for walking & robot tour!)
+        addGlassPartition(-5.6, -10.3, -5.6, -2.0); // CEO / Coffee
+        addGlassPartition(-15.6, -1.6, -8.5, -1.6); // CEO front glass
+        addGlassPartition(4.2, -10.3, 4.2, -2.0);   // Coffee / Research
+        addGlassPartition(6.0, -1.6, 15.6, -1.6);   // Research front glass
+        addGlassPartition(-6.6, -0.4, -6.6, 9.6);   // Academic / Reception
+        addGlassPartition(2.6, -0.4, 2.6, 9.6);     // Reception / Tech Hub
+        addGlassPartition(10.6, 0.2, 10.6, 9.6);    // Tech / Creative
+
+        // Indoor Black Planter Boxes with Lush Shrubs
+        const addPlanter = (x, z, w = 1.6, d = 0.65) => {
+          const box = new THREE.Mesh(new THREE.BoxGeometry(w, 0.55, d), blackFrame);
+          box.position.set(x, 0.35, z); box.castShadow = true; office.add(box);
+          const shrubMat = new THREE.MeshStandardMaterial({ color: 0x3b7a37, roughness: 0.85 });
+          const count = Math.max(2, Math.round(w / 0.55));
+          for (let i = 0; i < count; i++) {
+            const b = new THREE.Mesh(new THREE.DodecahedronGeometry(0.32, 0), shrubMat);
+            b.position.set(x - w / 2 + 0.35 + (i * (w - 0.7)) / Math.max(1, count - 1), 0.78 + (i % 2) * 0.08, z);
+            b.castShadow = true; office.add(b);
+          }
+        };
+        addPlanter(-11.8, -1.1, 2.8, 0.65);
+        addPlanter(10.8,  -1.1, 3.2, 0.65);
+        addPlanter(-5.2,   8.8, 1.4, 0.7);
+        addPlanter(1.6,    8.8, 1.4, 0.7);
+        addPlanter(-14.6,  8.8, 1.3, 0.7);
+        addPlanter(14.6,   8.8, 1.3, 0.7);
+
+        // --- WOODEN SLAT RECEPTION FEATURE WALL + CURVED WHITE RECEPTION DESK (signature ref_new.mp4!) ---
+        const slatWall = new THREE.Mesh(
+          new THREE.BoxGeometry(5.6, 2.85, 0.24),
+          new THREE.MeshStandardMaterial({ map: createWoodSlatTexture(), roughness: 0.65 })
+        );
+        slatWall.position.set(-1.9, 1.5, 0.9); slatWall.castShadow = true; office.add(slatWall);
+
+        const brandSign = new THREE.Mesh(
+          new THREE.BoxGeometry(4.4, 1.15, 0.1),
+          new THREE.MeshStandardMaterial({ map: createBrandSignTexture('MUHIB CREATIONS™', 'AI COMMAND STUDIO', '#1f1712', '#f59e0b'), emissive: 0x78350f, emissiveIntensity: 0.32 })
+        );
+        brandSign.position.set(-1.9, 2.05, 1.07); office.add(brandSign);
+
+        // Curved White Reception Desk
+        const recepMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.28, metalness: 0.05 });
+        const recepDesk = new THREE.Mesh(new THREE.CylinderGeometry(1.65, 1.65, 1.05, 28, 1, false, -Math.PI * 0.52, Math.PI * 1.04), recepMat);
+        recepDesk.position.set(-1.9, 0.58, 2.55); recepDesk.castShadow = true; recepDesk.receiveShadow = true; office.add(recepDesk);
+        const recepTrim = new THREE.Mesh(new THREE.TorusGeometry(1.66, 0.04, 8, 28, Math.PI * 1.04), blackFrame);
+        recepTrim.rotation.x = Math.PI / 2; recepTrim.rotation.z = -Math.PI * 0.02;
+        recepTrim.position.set(-1.9, 1.1, 2.55); office.add(recepTrim);
+
+        // --- CEO SUITE BOOKSHELF ---
+        const woodDark = new THREE.MeshStandardMaterial({ color: 0x3b2a20, roughness: 0.72 });
+        const ceoShelf = new THREE.Mesh(new THREE.BoxGeometry(3.2, 2.4, 0.52), woodDark);
+        ceoShelf.position.set(-13.6, 1.3, -10.0); ceoShelf.castShadow = true; office.add(ceoShelf);
+        ['#0284c7', '#f59e0b', '#10b981', '#e11d48', '#6366f1'].forEach((c, i) => {
+          const bk = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.42, 0.38), new THREE.MeshStandardMaterial({ color: c }));
+          bk.position.set(-14.6 + i * 0.52, 1.75, -9.8); office.add(bk);
+        });
+
+        // --- COFFEE BAR & LOUNGE ---
+        const barSign = new THREE.Mesh(
+          new THREE.BoxGeometry(2.6, 0.72, 0.1),
+          new THREE.MeshStandardMaterial({ map: createBrandSignTexture('☕ Coffee Bar', 'REST & RECHARGE', '#2c1e16', '#fb923c'), emissive: 0x7c2d12, emissiveIntensity: 0.35 })
+        );
+        barSign.position.set(-0.7, 2.35, -10.3); office.add(barSign);
+
+        const counter = new THREE.Mesh(new THREE.BoxGeometry(4.6, 1.02, 1.0), woodDark);
+        counter.position.set(-0.7, 0.56, -8.7); counter.castShadow = true; counter.receiveShadow = true; office.add(counter);
+        const cTop = new THREE.Mesh(new THREE.BoxGeometry(4.7, 0.08, 1.1), recepMat);
+        cTop.position.set(-0.7, 1.1, -8.7); office.add(cTop);
+        // Espresso machine + mugs
+        const esp = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.62, 0.55), new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.25, metalness: 0.7 }));
+        esp.position.set(-1.6, 1.44, -8.7); esp.castShadow = true; office.add(esp);
+        [0.0, 0.4, 0.8].forEach(ox => {
+          const mug = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.07, 0.16, 10), recepMat);
+          mug.position.set(ox, 1.22, -8.6); office.add(mug);
+        });
+
+        // Round coffee table + cozy cream armchairs (like ref_new.mp4 center lounge!)
+        const roundTable = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 0.95, 0.08, 22), new THREE.MeshStandardMaterial({ color: 0xc8a47e, roughness: 0.55 }));
+        roundTable.position.set(-0.7, 0.52, -4.2); roundTable.castShadow = true; office.add(roundTable);
+        const tStem = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.35, 0.48, 12), blackFrame);
+        tStem.position.set(-0.7, 0.26, -4.2); office.add(tStem);
+        const creamMat = new THREE.MeshStandardMaterial({ color: 0xd6cfc2, roughness: 0.9 });
+        [[-2.4, -4.2], [0.9, -4.2], [-0.7, -3.1]].forEach(([cx, cz]) => {
+          const pouf = new THREE.Mesh(new THREE.CylinderGeometry(0.54, 0.48, 0.48, 14), creamMat);
+          pouf.position.set(cx, 0.3, cz); pouf.castShadow = true; office.add(pouf);
+        });
+
+        // --- RESEARCH LAB WHITEBOARD + SOLAR PANEL RIG ---
+        const wb = new THREE.Mesh(
+          new THREE.BoxGeometry(4.0, 1.9, 0.1),
+          new THREE.MeshStandardMaterial({ map: createWhiteboardTexture(), roughness: 0.35 })
+        );
+        wb.position.set(9.2, 2.0, -10.3); office.add(wb);
+
+        const rigStand = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.85, 1.25), new THREE.MeshStandardMaterial({ color: 0x475569 }));
+        rigStand.position.set(14.1, 0.48, -6.4); rigStand.castShadow = true; office.add(rigStand);
+        const solar = new THREE.Mesh(
+          new THREE.BoxGeometry(1.45, 0.07, 1.05),
+          new THREE.MeshStandardMaterial({ map: createSolarTexture(), emissive: 0x0284c7, emissiveIntensity: 0.18, roughness: 0.22, metalness: 0.55 })
+        );
+        solar.position.set(14.1, 1.18, -6.4); solar.rotation.x = 0.38; solar.castShadow = true; office.add(solar);
+
+        // --- ACADEMIC BOOKSHELF & ROTATING GLOBE ---
+        const acShelf = new THREE.Mesh(new THREE.BoxGeometry(0.55, 2.3, 2.8), woodDark);
+        acShelf.position.set(-15.2, 1.2, 2.8); acShelf.castShadow = true; office.add(acShelf);
+        const gPed = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.78, 14), blackFrame);
+        gPed.position.set(-14.2, 0.45, 5.2); gPed.castShadow = true; office.add(gPed);
+        globeMesh = new THREE.Mesh(new THREE.SphereGeometry(0.35, 18, 16), new THREE.MeshStandardMaterial({ color: 0x2563eb, emissive: 0x1d4ed8, emissiveIntensity: 0.15, roughness: 0.3 }));
+        globeMesh.position.set(-14.2, 1.18, 5.2); office.add(globeMesh);
+
+        // --- TECH HUB TWIN SERVER RACKS ---
+        serverLeds = [];
+        [8.2, 9.2].forEach((sx, idx) => {
+          const rack = new THREE.Mesh(new THREE.BoxGeometry(0.82, 2.75, 0.92), blackFrame);
+          rack.position.set(sx, 1.45, 0.8); rack.castShadow = true; office.add(rack);
+          for (let r = 0; r < 6; r++) {
+            const col = (r + idx) % 3 === 0 ? 0x10b981 : (r + idx) % 3 === 1 ? 0x38bdf8 : 0xf59e0b;
+            const ledMat = new THREE.MeshBasicMaterial({ color: col });
+            const led = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.05, 0.05), ledMat);
+            led.position.set(sx - 0.18 + (r % 2) * 0.16, 0.55 + r * 0.36, 1.28);
+            office.add(led);
+            serverLeds.push({ mat: ledMat, phase: r * 1.1 + idx * 2.1, onColor: col });
+          }
+        });
+
+        // --- CREATIVE STUDIO MOODBOARD EASEL ---
+        const easel = new THREE.Mesh(
+          new THREE.BoxGeometry(0.1, 1.65, 1.65),
+          new THREE.MeshStandardMaterial({ map: createEaselTexture(), roughness: 0.4 })
+        );
+        easel.position.set(14.3, 1.5, 1.8); easel.rotation.z = 0.15; easel.castShadow = true; office.add(easel);
+
+        scene.add(office);
+      }
+
+      // ================= FRIENDLY WHITE AI RECEPTIONIST ROBOT (NOVA — straight from ref_new.mp4!) =================
+      function buildReceptionRobot() {
+        const group = new THREE.Group();
+        group.position.set(-1.9, 0.1, 1.9);
+        group.userData.isRobot = true;
+
+        const whiteMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.22, metalness: 0.12 });
+        const darkMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.3, metalness: 0.5 });
+        const cyanMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
+
+        // Base + torso
+        const base = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.38, 0.45, 16), whiteMat);
+        base.position.y = 0.28; base.castShadow = true; group.add(base);
+        const torso = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.58, 0.34), whiteMat);
+        torso.position.y = 0.80; torso.castShadow = true; group.add(torso);
+        // Chest core badge
+        const core = new THREE.Mesh(new THREE.CircleGeometry(0.08, 12), cyanMat);
+        core.position.set(0, 0.84, 0.18); group.add(core);
+
+        // Head with black visor + glowing friendly eyes
+        const head = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.38, 0.36), whiteMat);
+        head.position.y = 1.32; head.castShadow = true; group.add(head);
+        const visor = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.24, 0.04), darkMat);
+        visor.position.set(0, 1.32, 0.18); group.add(visor);
+        [-0.1, 0.1].forEach(ex => {
+          const eye = new THREE.Mesh(new THREE.SphereGeometry(0.045, 10, 10), cyanMat);
+          eye.position.set(ex, 1.34, 0.205); group.add(eye);
+        });
+        const antenna = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.18, 6), darkMat);
+        antenna.position.set(0, 1.6, 0); group.add(antenna);
+        const tip = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 8), cyanMat);
+        tip.position.set(0, 1.7, 0); group.add(tip);
+
+        // Articulated arms for waving!
+        const makeRobotArm = (side) => {
+          const p = new THREE.Group();
+          p.position.set(side * 0.35, 1.0, 0);
+          const arm = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.44, 0.14), whiteMat);
+          arm.position.y = -0.18; p.add(arm);
+          const hand = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 8), darkMat);
+          hand.position.y = -0.42; p.add(hand);
+          group.add(p);
+          return p;
+        };
+        const leftArm = makeRobotArm(-1);
+        const rightArm = makeRobotArm(1);
+
+        const lbl = document.createElement('div');
+        lbl.className = 'emp-label glass-panel px-2.5 py-1 rounded-full flex items-center gap-1.5 text-[10.5px] font-bold border border-sky-500/40';
+        lbl.innerHTML = `<span>🤖</span><span>NOVA (Guide)</span>`;
+        lbl.onclick = () => startOnboardingTour(state.selectedEmployeeId);
+        document.getElementById('labels-layer').appendChild(lbl);
+
+        scene.add(group);
+        robot = {
+          group, leftArm, rightArm, labelEl: lbl,
+          homePos: new THREE.Vector3(-1.9, 0.1, 1.9),
+          targetPos: new THREE.Vector3(-1.9, 0.1, 1.9),
+          targetRy: 0,
+          waving: false
+        };
+      }
+
+      function buildZoneLabels() {
+        const layer = document.getElementById('labels-layer');
+        [...ZONES, ...EXTRA_LABELS].forEach(z => {
+          const el = document.createElement('div');
+          el.className = 'zone-label-3d glass-panel px-2 py-0.5 rounded-md flex items-center gap-1.5 text-[9.5px] font-bold uppercase tracking-wider opacity-85 hover:opacity-100';
+          el.innerHTML = `<span class="w-1.5 h-1.5 rounded-full" style="background:${z.color}"></span><span>${esc(z.short)}</span>`;
+          el.onclick = () => moveCameraTo(z.cam || z.id);
+          layer.appendChild(el);
+          zoneLabelEls.set(z.id, el);
+        });
+      }
+
+      function buildMuhibCEO() {
+        const desk = createDeskMesh(-11.8, -6.4, 0, '#f59e0b', { isExecutive: true, screenMode: 'slides' });
+        scene.add(desk.group);
+        const ceo = createCharacterMesh({
+          id: 'muhib', name: 'Muhib', color: '#0f172a', skin: '#e8b68e', hair: '#111827', hairStyle: 'short'
+        });
+        ceo.group.position.set(-11.8, 0.1, -5.62);
+        ceo.group.rotation.y = Math.PI;
+        ceo.parts.bodyGroup.position.y = -0.14;
+        ceo.parts.leftLeg.rotation.x = -1.3; ceo.parts.rightLeg.rotation.x = -1.3;
+        scene.add(ceo.group);
+
+        const lbl = document.createElement('div');
+        lbl.className = 'emp-label glass-panel px-2.5 py-1 rounded-full flex items-center gap-1.5 text-[11px] font-bold border border-amber-500/50';
+        lbl.innerHTML = `<span>👑</span><span>Muhib (CEO)</span>`;
+        lbl.onclick = () => toast("Muhib's Executive Suite — Founder & CEO of MUHIB CREATIONS™");
+        document.getElementById('labels-layer').appendChild(lbl);
+        agentEntities.set('__ceo__', { isCEO: true, charGroup: ceo.group, parts: ceo.parts, labelEl: lbl, lampLight: desk.lampLight });
+      }
+
+      function createDeskMesh(x, z, ry, accentHex, opts = {}) {
+        const group = new THREE.Group();
+        group.position.set(x, 0.1, z);
+        group.rotation.y = ry;
+        if (opts.empId) group.userData.empId = opts.empId;
+
+        const w = opts.isExecutive ? 2.6 : 2.1;
+        const d = opts.isExecutive ? 1.2 : 1.0;
+
+        const top = new THREE.Mesh(
+          new THREE.BoxGeometry(w, 0.08, d),
+          new THREE.MeshStandardMaterial({ color: opts.isExecutive ? 0x78350f : 0xd6c7b2, roughness: 0.55 })
+        );
+        top.position.y = 0.78; top.castShadow = true; top.receiveShadow = true; group.add(top);
+
+        const legMat = new THREE.MeshStandardMaterial({ color: 0x27272a, metalness: 0.5, roughness: 0.4 });
+        [-w / 2 + 0.12, w / 2 - 0.12].forEach(lx => {
+          const leg = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.76, d - 0.16), legMat);
+          leg.position.set(lx, 0.38, 0); leg.castShadow = true; group.add(leg);
+        });
+
+        const monScreen = createMonitorCanvas(accentHex, opts.screenMode || 'code');
+        const screenMat = new THREE.MeshStandardMaterial({
+          map: monScreen.tex, emissiveMap: monScreen.tex, emissive: 0xffffff, emissiveIntensity: 0.52, roughness: 0.2
+        });
+        const bezelMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.3 });
+
+        [-0.42, 0.42].forEach((mx, idx) => {
+          const bezel = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.46, 0.05), bezelMat);
+          bezel.position.set(mx, 1.12, -0.24); bezel.rotation.y = idx === 0 ? 0.14 : -0.14; bezel.castShadow = true;
+          group.add(bezel);
+          const screen = new THREE.Mesh(new THREE.PlaneGeometry(0.70, 0.40), screenMat);
+          screen.position.set(mx, 1.12, -0.21); screen.rotation.y = idx === 0 ? 0.14 : -0.14;
+          group.add(screen);
+        });
+
+        const kb = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.03, 0.2), bezelMat);
+        kb.position.set(0, 0.835, 0.15); group.add(kb);
+
+        if (opts.hasPCB) {
+          const pcb = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.025, 0.22), new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.4 }));
+          pcb.position.set(-0.74, 0.83, 0.16); group.add(pcb);
+        }
+
+        const lampPole = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.025, 0.44, 6), legMat);
+        lampPole.position.set(w / 2 - 0.18, 1.02, -0.22); group.add(lampPole);
+        const lampLight = new THREE.PointLight(0xfde68a, state.darkMode ? 1.15 : 0.14, 4.2, 1.8);
+        lampLight.position.set(w / 2 - 0.22, 1.25, -0.1); group.add(lampLight);
+
+        const chair = new THREE.Group();
+        chair.position.set(0, 0, 0.78);
+        const seat = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.09, 0.54), new THREE.MeshStandardMaterial({ color: 0x1e293b }));
+        seat.position.y = 0.46; seat.castShadow = true; chair.add(seat);
+        const back = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.62, 0.08), new THREE.MeshStandardMaterial({ color: accentHex, roughness: 0.6 }));
+        back.position.set(0, 0.78, 0.24); back.castShadow = true; chair.add(back);
+        const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.44, 8), legMat);
+        stem.position.y = 0.22; chair.add(stem);
+        group.add(chair);
+
+        const ringMat = new THREE.MeshBasicMaterial({ color: accentHex, transparent: true, opacity: 0, side: THREE.DoubleSide });
+        const ring = new THREE.Mesh(new THREE.RingGeometry(1.0, 1.18, 32), ringMat);
+        ring.rotation.x = -Math.PI / 2; ring.position.set(0, 0.03, 0.18);
+        group.add(ring);
+
+        return { group, monScreen, lampLight, ringMat };
+      }
+
+      function createCharacterMesh(emp) {
+        const group = new THREE.Group();
+        group.userData.empId = emp.id;
+
+        const bodyGroup = new THREE.Group();
+        group.add(bodyGroup);
+
+        const torso = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.54, 0.28), new THREE.MeshStandardMaterial({ color: emp.color, roughness: 0.6 }));
+        torso.position.y = 0.92; torso.castShadow = true; bodyGroup.add(torso);
+
+        const headGroup = new THREE.Group();
+        headGroup.position.set(0, 1.36, 0);
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.21, 16, 16), new THREE.MeshStandardMaterial({ color: emp.skin || '#f1c29b', roughness: 0.65 }));
+        head.castShadow = true; headGroup.add(head);
+
+        const hairMat = new THREE.MeshStandardMaterial({ color: emp.hair || '#1e1b2e', roughness: 0.8 });
+        const hair = new THREE.Mesh(new THREE.SphereGeometry(0.22, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.55), hairMat);
+        hair.position.y = 0.02; headGroup.add(hair);
+        if (emp.hairStyle === 'long') {
+          const backHair = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.28, 0.16), hairMat);
+          backHair.position.set(0, -0.05, -0.14); headGroup.add(backHair);
+        } else if (emp.hairStyle === 'bun') {
+          const bun = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 8), hairMat);
+          bun.position.set(0, 0.16, -0.19); headGroup.add(bun);
+        }
+
+        const eyeMat = new THREE.MeshBasicMaterial({ color: 0x0f172a });
+        [-0.07, 0.07].forEach(ex => {
+          const eye = new THREE.Mesh(new THREE.SphereGeometry(0.024, 8, 8), eyeMat);
+          eye.position.set(ex, 0.01, 0.19); headGroup.add(eye);
+        });
+        if (emp.glasses) {
+          const frame = new THREE.Mesh(new THREE.BoxGeometry(0.27, 0.055, 0.02), new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.8 }));
+          frame.position.set(0, 0.015, 0.20); headGroup.add(frame);
+        }
+        bodyGroup.add(headGroup);
+
+        const armMat = new THREE.MeshStandardMaterial({ color: emp.color, roughness: 0.6 });
+        const handMat = new THREE.MeshStandardMaterial({ color: emp.skin || '#f1c29b', roughness: 0.65 });
+        const makeArm = (side) => {
+          const pivot = new THREE.Group();
+          pivot.position.set(side * 0.30, 1.12, 0);
+          const arm = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.42, 0.13), armMat);
+          arm.position.y = -0.18; arm.castShadow = true; pivot.add(arm);
+          const hand = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 8), handMat);
+          hand.position.y = -0.40; pivot.add(hand);
+          bodyGroup.add(pivot);
+          return pivot;
+        };
+        const leftArm = makeArm(-1);
+        const rightArm = makeArm(1);
+
+        // Coffee mug + steam
+        const mugGroup = new THREE.Group();
+        mugGroup.position.set(0, -0.42, 0.10);
+        mugGroup.add(new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.055, 0.13, 10), new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.2 })));
+        const coffeeTop = new THREE.Mesh(new THREE.CircleGeometry(0.058, 10), new THREE.MeshBasicMaterial({ color: 0x451a03 }));
+        coffeeTop.rotation.x = -Math.PI / 2; coffeeTop.position.y = 0.066; mugGroup.add(coffeeTop);
+        const steam = [];
+        for (let s = 0; s < 3; s++) {
+          const sp = new THREE.Mesh(new THREE.SphereGeometry(0.032, 6, 6), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.6 }));
+          sp.position.set(0, 0.12 + s * 0.08, 0); mugGroup.add(sp); steam.push(sp);
+        }
+        mugGroup.visible = false;
+        rightArm.add(mugGroup);
+
+        const legMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.8 });
+        const makeLeg = (side) => {
+          const pivot = new THREE.Group();
+          pivot.position.set(side * 0.12, 0.64, 0);
+          const leg = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.52, 0.16), legMat);
+          leg.position.y = -0.26; leg.castShadow = true; pivot.add(leg);
+          bodyGroup.add(pivot);
+          return pivot;
+        };
+        const leftLeg = makeLeg(-1);
+        const rightLeg = makeLeg(1);
+
+        return { group, parts: { bodyGroup, headGroup, leftArm, rightArm, leftLeg, rightLeg, mugGroup, steam } };
+      }
+
+      function getEmployeeSeat(emp) {
+        const seats = ZONE_SEATS[emp.zone] || ZONE_SEATS.tech;
+        return seats[(emp.seatIdx ?? 0) % seats.length];
+      }
+
+      function getTargetPose(emp, idx) {
+        const seat = getEmployeeSeat(emp);
+        if (emp.activity === 'coffee') {
+          const sp = COFFEE_SPOTS[idx % COFFEE_SPOTS.length];
+          return { x: sp.x, z: sp.z, ry: sp.ry };
+        }
+        if (emp.activity === 'resting') {
+          const sp = REST_SPOTS[idx % REST_SPOTS.length];
+          return { x: sp.x, z: sp.z, ry: sp.ry };
+        }
+        return {
+          x: seat.x + Math.sin(seat.ry) * 0.78,
+          z: seat.z + Math.cos(seat.ry) * 0.78,
+          ry: seat.ry + Math.PI
+        };
+      }
+
+      function syncAllEmployeeMeshes() {
+        if (!scene) return;
+        const labelsLayer = document.getElementById('labels-layer');
+        const activeIds = new Set(state.employees.map(e => e.id));
+
+        for (const [id, ent] of agentEntities.entries()) {
+          if (ent.isCEO) continue;
+          if (!activeIds.has(id)) {
+            scene.remove(ent.deskGroup);
+            scene.remove(ent.charGroup);
+            ent.labelEl.remove();
+            agentEntities.delete(id);
+          }
+        }
+
+        state.employees.forEach((emp, idx) => {
+          const seat = getEmployeeSeat(emp);
+          const target = getTargetPose(emp, idx);
+          const screenMode = emp.id === 'farhan' ? 'scope' : emp.id === 'arafat' ? 'slides' : 'code';
+
+          if (!agentEntities.has(emp.id)) {
+            const desk = createDeskMesh(seat.x, seat.z, seat.ry, emp.color, { empId: emp.id, screenMode, hasPCB: emp.id === 'farhan' });
+            scene.add(desk.group);
+
+            const char = createCharacterMesh(emp);
+            char.group.position.set(target.x, 0.1, target.z);
+            char.group.rotation.y = target.ry;
+            char.group.scale.set(0.05, 0.05, 0.05);
+            scene.add(char.group);
+
+            const lbl = document.createElement('div');
+            lbl.className = 'emp-label';
+            lbl.onclick = () => selectEmployee(emp.id, true);
+            labelsLayer.appendChild(lbl);
+
+            agentEntities.set(emp.id, {
+              emp, deskGroup: desk.group, monScreen: desk.monScreen, lampLight: desk.lampLight, ringMat: desk.ringMat,
+              charGroup: char.group, parts: char.parts, labelEl: lbl,
+              seatKey: `${emp.zone}_${emp.seatIdx}_${emp.color}_${emp.gender}_${emp.hairStyle}`,
+              targetPos: new THREE.Vector3(target.x, 0.1, target.z),
+              targetRy: target.ry, walkPhase: Math.random() * 6, popScale: 0.05, waving: false
+            });
+          } else {
+            const ent = agentEntities.get(emp.id);
+            ent.emp = emp;
+            if (!activeTour || (activeTour.newEmpId !== emp.id && activeTour.hostId !== emp.id)) {
+              ent.targetPos.set(target.x, 0.1, target.z);
+              ent.targetRy = target.ry;
+            }
+            const newKey = `${emp.zone}_${emp.seatIdx}_${emp.color}_${emp.gender}_${emp.hairStyle}`;
+            if (ent.seatKey !== newKey) {
+              scene.remove(ent.deskGroup); scene.remove(ent.charGroup);
+              const desk = createDeskMesh(seat.x, seat.z, seat.ry, emp.color, { empId: emp.id, screenMode, hasPCB: emp.id === 'farhan' });
+              scene.add(desk.group);
+              const char = createCharacterMesh(emp);
+              char.group.position.copy(ent.targetPos);
+              char.group.rotation.y = ent.targetRy;
+              scene.add(char.group);
+              ent.deskGroup = desk.group; ent.monScreen = desk.monScreen; ent.lampLight = desk.lampLight; ent.ringMat = desk.ringMat;
+              ent.charGroup = char.group; ent.parts = char.parts; ent.seatKey = newKey;
+            }
+          }
+          updateEmployeeLabelHTML(agentEntities.get(emp.id));
+        });
+      }
+
+      function updateEmployeeLabelHTML(ent) {
+        if (!ent || ent.isCEO) return;
+        const emp = ent.emp;
+        const act = ACTIVITIES[emp.activity] || ACTIVITIES.typing;
+        const mdl = getModel(emp.model);
+        const isSel = emp.id === state.selectedEmployeeId;
+        ent.labelEl.className = `emp-label ${isSel ? 'is-selected' : ''}`;
+        const iconHtml = emp.activity === 'thinking' ? `<span class="think-icon">${act.icon}</span>` : act.icon;
+        ent.labelEl.innerHTML = `
+          <div class="glass-panel px-2.5 py-1 rounded-full flex items-center gap-1.5 text-[11px] font-semibold ${isSel ? 'ring-2 ring-emerald-500 scale-105' : ''}">
+            <span class="w-2 h-2 rounded-full shrink-0" style="background:${act.color}"></span>
+            <span class="whitespace-nowrap">${esc(shortName(emp.name))}</span>
+            <span class="text-xs leading-none">${iconHtml}</span>
+            <span class="hidden sm:inline text-[9.5px] font-bold px-1 rounded bg-slate-200/80 dark:bg-slate-800/90 text-slate-600 dark:text-slate-300">${esc(mdl.short.split(' ')[0])}</span>
+          </div>
+        `;
+      }
+
+      // ================= GUIDED 3D ROBOT ONBOARDING TOUR (like ref_new.mp4 00:19–00:31!) =================
+      function startOnboardingTour(newEmpId) {
+        const newEmp = getEmp(newEmpId);
+        if (!newEmp || !robot) return;
+        const host = state.employees.find(e => e.id !== newEmp.id && e.id === 'zarin') || state.employees.find(e => e.id !== newEmp.id) || newEmp;
+        const hostZone = getZone(host.zone);
+
+        state.activeTab = 'floor';
+        state.sidebarOpen = false;
+        renderNav();
+
+        activeTour = {
+          newEmpId: newEmp.id,
+          hostId: host.id,
+          stepIndex: 0,
+          steps: [
+            {
+              speaker: 'NOVA • Reception Robot',
+              text: `Welcome, ${newEmp.name}! Good to have you with us at MUHIB CREATIONS™.`,
+              robotPos: [-1.9, 0.1, 4.3], robotRy: 0, robotWave: true,
+              empPos: [-1.9, 0.1, 5.7], empRy: Math.PI, empWave: true,
+              hostWave: false,
+              camPos: [-1.9, 3.8, 9.8], camTarget: [-1.9, 1.2, 4.5]
+            },
+            {
+              speaker: 'NOVA • Reception Robot',
+              text: `Come with me, I will introduce you to ${host.name} (${host.role}).`,
+              robotPos: [-5.6, 0.1, 2.2], robotRy: -1.1, robotWave: false,
+              empPos: [-4.6, 0.1, 3.0], empRy: -1.0, empWave: false,
+              hostWave: false,
+              camPos: [-3.0, 5.2, 8.2], camTarget: [-5.6, 1.1, 0.5]
+            },
+            {
+              speaker: 'NOVA • Reception Robot',
+              text: `${host.name}, this is ${newEmp.name}, our new ${newEmp.role} powered by ${getModel(newEmp.model).label}!`,
+              robotPos: [-6.6, 0.1, -2.5], robotRy: -1.1, robotWave: false,
+              empPos: [-5.8, 0.1, -3.5], empRy: -1.2, empWave: true,
+              hostPos: [-7.4, 0.1, -3.5], hostRy: 1.2, hostWave: true,
+              camPos: [-3.2, 4.6, 1.4], camTarget: [-6.6, 1.15, -3.2]
+            },
+            {
+              speaker: host.name,
+              text: `Welcome to the crew, ${shortName(newEmp.name)}! Let's get you settled at your ${getZone(newEmp.zone).short} desk.`,
+              robotPos: [-1.9, 0.1, 1.9], robotRy: 0, robotWave: true,
+              empWave: false, hostWave: false,
+              finishDesk: true,
+              camPos: [0.5, 22, 31], camTarget: [0, 0.6, 0.8]
+            }
+          ]
+        };
+        applyTourStep(0);
+      }
+
+      function applyTourStep(idx) {
+        if (!activeTour) return;
+        const step = activeTour.steps[idx];
+        const card = document.getElementById('tour-card');
+        card.classList.remove('hidden');
+        document.getElementById('tour-speaker').textContent = step.speaker;
+        document.getElementById('tour-text').textContent = step.text;
+        document.getElementById('tour-step').textContent = `Step ${idx + 1}/${activeTour.steps.length}`;
+        document.getElementById('tour-next').textContent = idx === activeTour.steps.length - 1 ? 'Finish' : 'Next →';
+
+        robot.targetPos.set(...step.robotPos);
+        robot.targetRy = step.robotRy;
+        robot.waving = !!step.robotWave;
+
+        const newEnt = agentEntities.get(activeTour.newEmpId);
+        const hostEnt = agentEntities.get(activeTour.hostId);
+        if (newEnt) {
+          if (step.finishDesk) {
+            const tp = getTargetPose(newEnt.emp, state.employees.indexOf(newEnt.emp));
+            newEnt.targetPos.set(tp.x, 0.1, tp.z); newEnt.targetRy = tp.ry;
+          } else if (step.empPos) {
+            newEnt.targetPos.set(...step.empPos); newEnt.targetRy = step.empRy;
+          }
+          newEnt.waving = !!step.empWave;
+        }
+        if (hostEnt) {
+          if (step.finishDesk) {
+            const tp = getTargetPose(hostEnt.emp, state.employees.indexOf(hostEnt.emp));
+            hostEnt.targetPos.set(tp.x, 0.1, tp.z); hostEnt.targetRy = tp.ry;
+          } else if (step.hostPos) {
+            hostEnt.targetPos.set(...step.hostPos); hostEnt.targetRy = step.hostRy;
+          }
+          hostEnt.waving = !!step.hostWave;
+        }
+        camGoal = { pos: new THREE.Vector3(...step.camPos), target: new THREE.Vector3(...step.camTarget) };
+      }
+
+      function endOnboardingTour() {
+        if (!activeTour) return;
+        const newEnt = agentEntities.get(activeTour.newEmpId);
+        const hostEnt = agentEntities.get(activeTour.hostId);
+        if (newEnt) newEnt.waving = false;
+        if (hostEnt) hostEnt.waving = false;
+        robot.targetPos.copy(robot.homePos);
+        robot.targetRy = 0; robot.waving = false;
+        activeTour = null;
+        document.getElementById('tour-card').classList.add('hidden');
+        syncAllEmployeeMeshes();
+        moveCameraTo('overview');
+      }
+
+      // ================= 60FPS ANIMATION LOOP =================
+      let frameCount = 0;
+      const projVec = new THREE.Vector3();
+
+      function animate() {
+        requestAnimationFrame(animate);
+        const dt = Math.min(clock.getDelta(), 0.05);
+        const t = clock.elapsedTime;
+        frameCount++;
+
+        if (camGoal) {
+          camera.position.lerp(camGoal.pos, 0.068);
+          controls.target.lerp(camGoal.target, 0.068);
+          if (camera.position.distanceTo(camGoal.pos) < 0.08 && controls.target.distanceTo(camGoal.target) < 0.08) camGoal = null;
+        }
+        controls.update();
+
+        // Breeze sway on outdoor trees
+        treeCrowns.forEach(tc => { tc.crown.rotation.z = Math.sin(t * 0.9 + tc.phase) * 0.025; });
+        if (globeMesh) globeMesh.rotation.y += dt * 0.35;
+        serverLeds.forEach(led => {
+          led.mat.color.setHex(Math.sin(t * 5 + led.phase) > 0 ? led.onColor : 0x0f172a);
+        });
+
+        // Animate Reception Robot NOVA
+        if (robot) {
+          const rDist = robot.group.position.distanceTo(robot.targetPos);
+          if (rDist > 0.08) {
+            const dir = robot.targetPos.clone().sub(robot.group.position).normalize();
+            robot.group.position.addScaledVector(dir, Math.min(rDist, dt * 3.4));
+            const ry = Math.atan2(dir.x, dir.z);
+            let d = ry - robot.group.rotation.y;
+            while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2;
+            robot.group.rotation.y += d * 0.14;
+            robot.group.position.y = 0.1 + Math.abs(Math.sin(t * 8)) * 0.04;
+          } else {
+            let d = robot.targetRy - robot.group.rotation.y;
+            while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2;
+            robot.group.rotation.y += d * 0.12;
+            robot.group.position.y = 0.1 + Math.sin(t * 2.2) * 0.02;
+          }
+          if (robot.waving) {
+            robot.rightArm.rotation.z = -2.35 + Math.sin(t * 7.5) * 0.25;
+            robot.leftArm.rotation.z = 0.1;
+          } else {
+            robot.rightArm.rotation.z = -0.08;
+            robot.leftArm.rotation.z = 0.08;
+          }
+        }
+
+        const showLabels = state.activeTab === 'floor' && state.showLabels;
+        const wrap = document.getElementById('canvas-wrap');
+        const w = wrap.clientWidth, h = wrap.clientHeight;
+        const labelQueue = [];
+
+        agentEntities.forEach(ent => {
+          if (ent.isCEO) {
+            ent.parts.leftArm.rotation.x = -1.0 + Math.sin(t * 7.5) * 0.08;
+            ent.parts.rightArm.rotation.x = -1.0 + Math.cos(t * 7.0) * 0.08;
+          } else {
+            const p = ent.parts;
+            const pos = ent.charGroup.position;
+            const dist = pos.distanceTo(ent.targetPos);
+            const act = ent.emp.activity;
+
+            if (ent.popScale < 1) {
+              ent.popScale = Math.min(1, ent.popScale + dt * 4.5);
+              ent.charGroup.scale.set(ent.popScale, ent.popScale, ent.popScale);
+            }
+            if (ent.ringMat) {
+              ent.ringMat.opacity = ent.emp.id === state.selectedEmployeeId ? (0.45 + Math.sin(t * 4) * 0.2) : 0;
+            }
+            if (frameCount % 22 === 0 && ent.monScreen) {
+              drawMonitorFrame(ent.monScreen.ctx, ent.emp.color, t, act, ent.monScreen.screenMode);
+              ent.monScreen.tex.needsUpdate = true;
+            }
+
+            if (dist > 0.08) {
+              const dir = ent.targetPos.clone().sub(pos).normalize();
+              pos.addScaledVector(dir, Math.min(dist, dt * 3.8));
+              const desiredRy = Math.atan2(dir.x, dir.z);
+              let rd = desiredRy - ent.charGroup.rotation.y;
+              while (rd > Math.PI) rd -= Math.PI * 2; while (rd < -Math.PI) rd += Math.PI * 2;
+              ent.charGroup.rotation.y += rd * 0.16;
+
+              ent.walkPhase += dt * 9.5;
+              p.bodyGroup.position.y = Math.abs(Math.sin(ent.walkPhase)) * 0.07;
+              p.leftLeg.rotation.x = Math.sin(ent.walkPhase) * 0.55;
+              p.rightLeg.rotation.x = -Math.sin(ent.walkPhase) * 0.55;
+              p.leftArm.rotation.x = -Math.sin(ent.walkPhase) * 0.45;
+              p.rightArm.rotation.x = Math.sin(ent.walkPhase) * 0.45;
+              p.rightArm.rotation.z = 0; p.headGroup.rotation.set(0, 0, 0);
+              p.mugGroup.visible = false;
+            } else {
+              let diff = ent.targetRy - ent.charGroup.rotation.y;
+              while (diff > Math.PI) diff -= Math.PI * 2; while (diff < -Math.PI) diff += Math.PI * 2;
+              ent.charGroup.rotation.y += diff * 0.12;
+
+              if (ent.waving) {
+                p.bodyGroup.position.y = 0;
+                p.leftLeg.rotation.x = 0; p.rightLeg.rotation.x = 0;
+                p.leftArm.rotation.x = 0; p.rightArm.rotation.x = 0;
+                p.rightArm.rotation.z = -2.4 + Math.sin(t * 7.5) * 0.25;
+                p.headGroup.rotation.set(0, Math.sin(t * 1.5) * 0.1, 0);
+                p.mugGroup.visible = false;
+              } else if (act === 'typing') {
+                p.bodyGroup.position.y = -0.14;
+                p.leftLeg.rotation.x = -1.3; p.rightLeg.rotation.x = -1.3;
+                p.leftArm.rotation.x = -1.05 + Math.sin(t * 14) * 0.12;
+                p.rightArm.rotation.x = -1.05 + Math.cos(t * 14) * 0.12;
+                p.rightArm.rotation.z = 0;
+                p.headGroup.rotation.set(0, Math.sin(t * 1.4) * 0.16, 0);
+                p.mugGroup.visible = false;
+              } else if (act === 'coffee') {
+                p.bodyGroup.position.y = 0;
+                p.leftLeg.rotation.x = 0; p.rightLeg.rotation.x = 0;
+                p.leftArm.rotation.x = 0.1;
+                const sip = Math.max(0, Math.sin(t * 1.6));
+                p.rightArm.rotation.x = -0.85 - sip * 0.65; p.rightArm.rotation.z = -0.15;
+                p.headGroup.rotation.set(-sip * 0.15, Math.sin(t * 0.8) * 0.2, 0);
+                p.mugGroup.visible = true;
+                p.steam.forEach((sp, si) => {
+                  const cyc = (t * 0.8 + si * 0.33) % 1;
+                  sp.position.y = 0.10 + cyc * 0.28;
+                  sp.material.opacity = (1 - cyc) * 0.65;
+                });
+              } else if (act === 'thinking') {
+                p.bodyGroup.position.y = -0.14;
+                p.leftLeg.rotation.x = -1.3; p.rightLeg.rotation.x = -1.3;
+                p.leftArm.rotation.x = -0.6;
+                p.rightArm.rotation.x = -1.95; p.rightArm.rotation.z = -0.35;
+                p.headGroup.rotation.set(0, Math.cos(t * 0.9) * 0.2, Math.sin(t * 1.5) * 0.18);
+                p.mugGroup.visible = false;
+              } else if (act === 'resting') {
+                p.bodyGroup.position.y = -0.22 + Math.sin(t * 1.5) * 0.025;
+                p.leftLeg.rotation.x = -1.1; p.rightLeg.rotation.x = -1.1;
+                p.leftArm.rotation.x = -0.3; p.rightArm.rotation.x = -0.3; p.rightArm.rotation.z = 0;
+                p.headGroup.rotation.set(-0.22, 0, 0.14);
+                p.mugGroup.visible = false;
+              } else if (act === 'review') {
+                p.bodyGroup.position.y = -0.14;
+                p.leftLeg.rotation.x = -1.3; p.rightLeg.rotation.x = -1.3;
+                p.leftArm.rotation.x = -0.95; p.rightArm.rotation.x = -0.95; p.rightArm.rotation.z = 0;
+                p.headGroup.rotation.set(0.15, Math.sin(t * 2.1) * 0.24, 0);
+                p.mugGroup.visible = false;
+              }
+            }
+          }
+
+          if (showLabels) {
+            projVec.copy(ent.charGroup.position); projVec.y += 1.98; projVec.project(camera);
+            if (projVec.z < 1) {
+              labelQueue.push({ el: ent.labelEl, x: (projVec.x * 0.5 + 0.5) * w, y: (-projVec.y * 0.5 + 0.5) * h });
+            } else ent.labelEl.style.display = 'none';
+          } else ent.labelEl.style.display = 'none';
+        });
+
+        // Robot label
+        if (robot) {
+          if (showLabels) {
+            projVec.copy(robot.group.position); projVec.y += 0.35; projVec.z += 1.45; projVec.project(camera);
+            if (projVec.z < 1) labelQueue.push({ el: robot.labelEl, x: (projVec.x * 0.5 + 0.5) * w, y: (-projVec.y * 0.5 + 0.5) * h });
+            else robot.labelEl.style.display = 'none';
+          } else robot.labelEl.style.display = 'none';
+        }
+
+        // Anti-overlap collision pass for floating pills
+        labelQueue.sort((a, b) => a.y - b.y);
+        for (let i = 0; i < labelQueue.length; i++) {
+          for (let j = 0; j < i; j++) {
+            if (Math.abs(labelQueue[i].x - labelQueue[j].x) < 108 && Math.abs(labelQueue[i].y - labelQueue[j].y) < 30) {
+              labelQueue[i].y = labelQueue[j].y + 32;
+            }
+          }
+        }
+        labelQueue.forEach(item => {
+          item.el.style.display = 'block';
+          item.el.style.left = `${item.x.toFixed(1)}px`;
+          item.el.style.top = `${item.y.toFixed(1)}px`;
+        });
+
+        // Zone floor labels
+        [...ZONES, ...EXTRA_LABELS].forEach(z => {
+          const el = zoneLabelEls.get(z.id); if (!el) return;
+          if (!showLabels) { el.style.display = 'none'; return; }
+          projVec.set(z.pos[0], z.pos[1], z.pos[2]).project(camera);
+          if (projVec.z < 1) {
+            el.style.display = 'inline-flex';
+            el.style.left = `${((projVec.x * 0.5 + 0.5) * w).toFixed(1)}px`;
+            el.style.top = `${((-projVec.y * 0.5 + 0.5) * h).toFixed(1)}px`;
+          } else el.style.display = 'none';
+        });
+
+        renderer.render(scene, camera);
+      }
+
+      // ================= CAMERA PRESETS =================
+      function moveCameraTo(preset) {
+        const wrap = document.getElementById('canvas-wrap');
+        const isPortrait = wrap.clientHeight > wrap.clientWidth;
+        const presets = {
+          overview:  { pos: new THREE.Vector3(isPortrait ? 0 : 0.5, isPortrait ? 28 : 22, isPortrait ? 38 : 31), target: new THREE.Vector3(0, 0.6, 0.8) },
+          reception: { pos: new THREE.Vector3(-1.9, 5.2, 11.2),  target: new THREE.Vector3(-1.9, 1.3, 2.2) },
+          ceo:       { pos: new THREE.Vector3(-5.8, 8.2, 2.5),   target: new THREE.Vector3(-10.6, 1.0, -5.8) },
+          lounge:    { pos: new THREE.Vector3(-0.7, 7.2, 1.8),   target: new THREE.Vector3(-0.7, 1.0, -5.8) },
+          research:  { pos: new THREE.Vector3(10.0, 8.2, 2.6),   target: new THREE.Vector3(9.8, 1.0, -5.8) },
+          academic:  { pos: new THREE.Vector3(-5.6, 8.2, 13.5),  target: new THREE.Vector3(-10.6, 1.0, 4.4) },
+          tech:      { pos: new THREE.Vector3(6.8,  7.8, 14.0),  target: new THREE.Vector3(6.6, 1.0, 4.8) },
+          creative:  { pos: new THREE.Vector3(16.8, 7.5, 12.2),  target: new THREE.Vector3(13.0, 1.0, 5.2) }
+        };
+        if (preset === 'focus') {
+          const ent = agentEntities.get(state.selectedEmployeeId);
+          if (ent) {
+            const p = ent.charGroup.position;
+            camGoal = { pos: new THREE.Vector3(p.x + 4.4, 5.2, p.z + 5.6), target: new THREE.Vector3(p.x, 1.1, p.z) };
+          }
+          return;
+        }
+        if (presets[preset]) camGoal = presets[preset];
+      }
+
+      // ================= SMART WORK DISTRIBUTION & MODEL ROUTER =================
+      function chooseBestModel(taskText, fallbackEmpModel) {
+        if (!state.autoRoute) return fallbackEmpModel || 'auto';
+        const l = taskText.toLowerCase();
+        if (/paper|ieee|springer|research|matlab|simulink|tinyml|soh|dataset|solar|journal/.test(l)) return 'gemini_pro';
+        if (/code|app|api|firebase|vercel|react|web|deploy|shams|aladdin|acash|github|ui/.test(l)) return 'claude_sonnet';
+        if (/esp32|sensor|wiring|arduino|ina219|circuit|format|check|citation/.test(l)) return 'tinyml_local';
+        if (/email|sop|cv|germany|phd|msc|scholarship|brand|linkedin|slide|portfolio/.test(l)) return 'gpt4o';
+        return 'gemini_flash';
+      }
+
+      function matchBestEmployee(subtaskText) {
+        const l = subtaskText.toLowerCase();
+        const rules = [
+          { re: /research|solar|tinyml|battery|soh|matlab|methodology|dataset/, zone: 'research', prefer: 'tahmid' },
+          { re: /ieee|springer|journal|conference|orcid|scholar|citation|format/, zone: 'research', prefer: 'nafisa' },
+          { re: /esp32|arduino|sensor|wiring|circuit|hardware|pcb|ina219/, zone: 'tech', prefer: 'farhan' },
+          { re: /web|app|api|firebase|github|vercel|deploy|shams|aladdin|acash|ui|code/, zone: 'tech', prefer: 'raisa' },
+          { re: /exam|viva|eee|lab report|assignment|quiz|course/, zone: 'academic', prefer: 'samiul' },
+          { re: /msc|phd|germany|usa|canada|france|daad|sop|cv|professor|email|scholarship/, zone: 'academic', prefer: 'maliha' },
+          { re: /brand|logo|slide|portfolio|linkedin|social|video|design|post/, zone: 'creative', prefer: 'arafat' },
+          { re: /drive|docs|schedule|routine|priority|track|coordinate|plan/, zone: 'ceo', prefer: 'zarin' }
+        ];
+        for (const r of rules) {
+          if (r.re.test(l)) {
+            return state.employees.find(e => e.id === r.prefer) || state.employees.find(e => e.zone === r.zone) || state.employees[0];
+          }
+        }
+        // Fallback: least busy employee
+        return [...state.employees].sort((a, b) =>
+          state.tasks.filter(t => t.employeeId === a.id && t.status !== 'done').length -
+          state.tasks.filter(t => t.employeeId === b.id && t.status !== 'done').length
+        )[0];
+      }
+
+      function autoDistributeGoal(goalText) {
+        const g = goalText.trim();
+        if (!g) return;
+        const subtasks = [
+          `Break down milestones & track Google Drive for: ${g}`,
+          `Draft research/technical analysis for: ${g}`,
+          `Implement web/hardware integration & verify checks for: ${g}`,
+          `Prepare slides, LinkedIn post & portfolio update for: ${g}`
+        ];
+        // Tailor better when goal mentions specific keywords
+        if (/ieee|paper|soh|solar/i.test(g)) {
+          subtasks.splice(0, subtasks.length,
+            `Finalize methodology & dataset plots for: ${g}`,
+            `Format IEEE two-column PDF & check zero-APC venues`,
+            `Sync ESP32-S2 validation logs for experimental section`,
+            `Update ORCID, Google Scholar & LinkedIn announcement`
+          );
+        } else if (/shams|aladdin|acash|app|v2/i.test(g)) {
+          subtasks.splice(0, subtasks.length,
+            `Plan sprint checklist & assign review slots for: ${g}`,
+            `Build API/Firebase features & deploy preview on Vercel`,
+            `Verify ESP32 telemetry endpoint & sensor calibration`,
+            `Create launch deck & social showcase post for MUHIB CREATIONS™`
+          );
+        } else if (/msc|phd|germany|apply/i.test(g)) {
+          subtasks.splice(0, subtasks.length,
+            `Shortlist 5 funded labs & scholarship deadlines for: ${g}`,
+            `Polish research summary & paper metrics for SOP`,
+            `Update MUHIB CREATIONS™ e-portfolio & academic CV slides`,
+            `Track submission dates & reminders in Google Drive`
+          );
+        }
+
+        const created = [];
+        subtasks.forEach(st => {
+          const emp = matchBestEmployee(st);
+          const model = chooseBestModel(st, emp.model);
+          state.tasks.unshift({
+            id: uid('t'), title: st, employeeId: emp.id, zone: emp.zone,
+            model, priority: 'high', status: 'in_progress', project: g.slice(0, 26),
+            estTokens: +(6 + Math.random() * 14).toFixed(1)
+          });
+          emp.activity = 'typing';
+          emp.headline = st.slice(0, 28);
+          created.push(`${shortName(emp.name)} (${getModel(model).short})`);
+          logActivity(emp.id, `Auto-assigned via ${getModel(model).short}: "${st.slice(0, 44)}"`);
+        });
+        saveState(); syncAllEmployeeMeshes(); renderAll();
+        toast(`Distributed ${created.length} tasks to ${created.length} AI staff!`, 'success');
+      }
+
+      // ================= AUTO-LIFE SIMULATION =================
+      setInterval(() => {
+        if (!state.autoLife || activeTour || state.employees.length === 0) return;
+        const pool = state.employees.filter(e => e.id !== state.selectedEmployeeId);
+        if (!pool.length) return;
+        const emp = pool[Math.floor(Math.random() * pool.length)];
+        const choices = ['typing', 'typing', 'thinking', 'coffee', 'resting', 'review'];
+        const nextAct = choices[Math.floor(Math.random() * choices.length)];
+        if (emp.activity !== nextAct) {
+          emp.activity = nextAct;
+          emp.headline = ACTIVITIES[nextAct].desc;
+          saveState(); syncAllEmployeeMeshes(); renderHeaderStats();
+          if (state.activeTab === 'floor') renderSidebar();
+        }
+      }, 7500);
+
+      // ================= UI RENDERING =================
+      const TABS = [
+        { id: 'floor',        label: '3D Floor' },
+        { id: 'team',         label: 'Team & Hire' },
+        { id: 'distribution', label: 'AI Models' },
+        { id: 'tasks',        label: 'Tasks' },
+        { id: 'approvals',    label: 'Approvals' },
+        { id: 'pipeline',     label: 'Pipeline' },
+        { id: 'dashboard',    label: 'Dashboard' }
+      ];
+
+      function selectEmployee(id, focusCam = false) {
+        state.selectedEmployeeId = id;
+        state.sideTab = 'detail';
+        state.sidebarOpen = true;
+        saveState();
+        agentEntities.forEach(ent => updateEmployeeLabelHTML(ent));
+        renderAll();
+        if (focusCam && state.activeTab === 'floor') moveCameraTo('focus');
+      }
+
+      function renderHeaderStats() {
+        const working = state.employees.filter(e => e.activity === 'typing' || e.activity === 'review' || e.activity === 'thinking').length;
+        const pendingApp = state.approvals.filter(a => a.status === 'pending').length;
+        const tokSum = state.tasks.reduce((s, t) => s + (t.estTokens || 0), 0);
+
+        document.getElementById('hdr-working').textContent = `${working} working`;
+        document.getElementById('hdr-tokens').textContent = `${tokSum.toFixed(0)}k tok/day`;
+        document.getElementById('hdr-approvals').textContent = `${pendingApp} approvals`;
+        document.getElementById('side-team-count').textContent = state.employees.length;
+
+        const autoBtn = document.getElementById('btn-autolife');
+        const autoDot = document.getElementById('autolife-dot');
+        autoBtn.className = `px-2.5 py-1.5 rounded-xl text-xs font-semibold border transition cursor-pointer flex items-center gap-1.5 ${
+          state.autoLife
+            ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/35'
+            : 'bg-slate-200/70 dark:bg-slate-800/70 text-slate-500 border-slate-300/60 dark:border-slate-700/60'
+        }`;
+        autoDot.className = `w-2 h-2 rounded-full ${state.autoLife ? 'bg-emerald-500 animate-pulse' : 'bg-slate-400'}`;
+      }
+
+      function renderNav() {
+        renderHeaderStats();
+        const pendingApp = state.approvals.filter(a => a.status === 'pending').length;
+        const html = TABS.map(t => {
+          const active = state.activeTab === t.id;
+          const badge = t.id === 'approvals' && pendingApp > 0
+            ? `<span class="ml-1 px-1.5 rounded-full text-[10px] font-bold bg-amber-500 text-white">${pendingApp}</span>` : '';
+          return `<button data-tab="${t.id}" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer flex items-center whitespace-nowrap ${active ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'}">${t.label}${badge}</button>`;
+        }).join('');
+
+        document.getElementById('desktop-nav').innerHTML = html;
+        document.getElementById('mobile-nav').innerHTML = html;
+        document.querySelectorAll('[data-tab]').forEach(btn => {
+          btn.onclick = () => { state.activeTab = btn.dataset.tab; saveState(); renderAll(); };
+        });
+
+        const isFloor = state.activeTab === 'floor';
+        document.getElementById('camera-toolbar').classList.toggle('hidden', !isFloor);
+        document.getElementById('floor-sidebar').classList.toggle('hidden', !isFloor);
+        document.getElementById('floor-sidebar').style.transform = state.sidebarOpen ? 'translateX(0)' : 'translateX(115%)';
+
+        document.getElementById('overlay-pages').classList.toggle('hidden', isFloor);
+        document.querySelectorAll('.page-panel').forEach(p => p.classList.toggle('hidden', p.id !== `tab-${state.activeTab}`));
+      }
+
+      function renderSidebar() {
+        document.querySelectorAll('.side-tab').forEach(btn => {
+          const active = state.sideTab === btn.dataset.side;
+          btn.className = `side-tab flex-1 py-2 rounded-t-lg border-b-2 transition cursor-pointer ${active ? 'border-emerald-500 text-emerald-600 dark:text-emerald-400' : 'border-transparent text-slate-500 dark:text-slate-400'}`;
+          btn.onclick = () => { state.sideTab = btn.dataset.side; saveState(); renderSidebar(); };
+        });
+        document.querySelectorAll('.side-panel').forEach(p => p.classList.toggle('hidden', p.id !== `side-panel-${state.sideTab}`));
+
+        const emp = getEmp(state.selectedEmployeeId);
+
+        // 1. Team List
+        const chips = document.getElementById('zone-chips');
+        chips.innerHTML = [
+          `<button data-zf="all" class="px-2.5 py-1 rounded-full border shrink-0 cursor-pointer ${state.zoneFilter === 'all' ? 'bg-emerald-600 text-white border-transparent font-semibold' : 'bg-slate-200/60 dark:bg-slate-800/70 border-slate-300/60 dark:border-slate-700'}">All</button>`,
+          ...ZONES.map(z => `<button data-zf="${z.id}" class="px-2.5 py-1 rounded-full border shrink-0 cursor-pointer inline-flex items-center gap-1 ${state.zoneFilter === z.id ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-900 border-transparent font-semibold' : 'bg-slate-200/60 dark:bg-slate-800/70 border-slate-300/60 dark:border-slate-700'}"><span class="w-2 h-2 rounded-full" style="background:${z.color}"></span>${esc(z.short)}</button>`)
+        ].join('');
+        chips.querySelectorAll('[data-zf]').forEach(b => b.onclick = () => { state.zoneFilter = b.dataset.zf; renderSidebar(); });
+
+        const list = state.zoneFilter === 'all' ? state.employees : state.employees.filter(e => e.zone === state.zoneFilter);
+        const body = document.getElementById('team-list-body');
+        body.innerHTML = list.map(e => {
+          const act = ACTIVITIES[e.activity] || ACTIVITIES.typing;
+          const mdl = getModel(e.model);
+          const sel = emp && e.id === emp.id;
+          return `
+            <div data-pick="${esc(e.id)}" class="p-2.5 rounded-xl border transition cursor-pointer ${sel ? 'border-emerald-500 bg-emerald-500/10' : 'border-slate-200/80 dark:border-slate-800 hover:bg-slate-200/40 dark:hover:bg-slate-800/50'}">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <div class="w-8 h-8 rounded-xl flex items-center justify-center text-white text-xs font-bold shrink-0" style="background:${e.color}">${esc(e.name.split(' ').map(w => w[0]).slice(0, 2).join(''))}</div>
+                  <div class="min-w-0">
+                    <div class="font-bold text-xs truncate">${esc(e.name)}</div>
+                    <div class="text-[11px] text-slate-500 dark:text-slate-400 truncate">${esc(e.role)}</div>
+                  </div>
+                </div>
+                <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-200/70 dark:bg-slate-800 shrink-0">${act.icon} ${act.label}</span>
+              </div>
+              <div class="mt-1.5 flex items-center justify-between text-[10.5px] text-slate-500 dark:text-slate-400">
+                <span class="font-semibold px-1.5 py-0.5 rounded bg-slate-200/70 dark:bg-slate-800" style="color:${mdl.color}">${esc(mdl.short)}</span>
+                <span class="truncate max-w-[175px]">${esc(e.headline || act.desc)}</span>
+              </div>
+            </div>
+          `;
+        }).join('') || `<div class="text-xs text-center text-slate-500 py-6">No employees in this zone.</div>`;
+        body.querySelectorAll('[data-pick]').forEach(el => el.onclick = () => selectEmployee(el.dataset.pick, true));
+
+        // 2. Desk Inspector
+        const detail = document.getElementById('side-panel-detail');
+        if (!emp) return;
+        const z = getZone(emp.zone);
+        const empTasks = state.tasks.filter(t => t.employeeId === emp.id);
+        detail.innerHTML = `
+          <div class="p-3 rounded-xl bg-slate-200/50 dark:bg-slate-800/50 border border-slate-300/60 dark:border-slate-700/60 space-y-2.5">
+            <div class="flex items-start gap-2.5">
+              <div class="w-10 h-10 rounded-xl flex items-center justify-center text-white font-bold text-sm shrink-0" style="background:${emp.color}">${esc(emp.name.split(' ').map(w => w[0]).slice(0, 2).join(''))}</div>
+              <div class="min-w-0 flex-1">
+                <div class="font-bold text-sm truncate">${esc(emp.name)}</div>
+                <div class="text-xs text-slate-500 dark:text-slate-400">${esc(emp.role)}</div>
+                <div class="mt-1 inline-flex items-center gap-1 text-[10.5px] font-semibold px-2 py-0.5 rounded-full bg-white/70 dark:bg-slate-900/70">
+                  <span class="w-2 h-2 rounded-full" style="background:${z.color}"></span>${esc(z.short)} • ${esc(emp.partInWork || 'Makes things')}
+                </div>
+              </div>
+            </div>
+            <div class="flex gap-1.5">
+              <button data-act="chat" class="flex-1 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white cursor-pointer">💬 Chat</button>
+              <button data-act="task" class="flex-1 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 cursor-pointer">+ Task</button>
+              <button data-act="edit" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 cursor-pointer">Edit / Fire</button>
+            </div>
+          </div>
+
+          <div class="space-y-1">
+            <label class="text-xs font-bold block">Thinks With (AI Model)</label>
+            <select id="desk-model-sel" class="w-full px-2.5 py-1.5 rounded-xl text-xs bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 font-medium">
+              ${Object.values(AI_MODELS).map(m => `<option value="${m.id}" ${emp.model === m.id ? 'selected' : ''}>${esc(m.label)} (${m.speed})</option>`).join('')}
+            </select>
+          </div>
+
+          <div class="space-y-1.5">
+            <div class="text-xs font-bold flex items-center justify-between">
+              <span>Live 3D Scenario</span>
+              <span class="text-[10.5px] font-normal text-slate-500">One-click</span>
+            </div>
+            <div class="grid grid-cols-5 gap-1">
+              ${Object.entries(ACTIVITIES).map(([k, a]) => `
+                <button data-set-act="${k}" class="py-1.5 px-1 rounded-xl text-[10px] font-semibold border transition cursor-pointer flex flex-col items-center gap-0.5 ${emp.activity === k ? 'border-emerald-500 bg-emerald-500/20 text-emerald-700 dark:text-emerald-300' : 'border-slate-200 dark:border-slate-800 hover:bg-slate-200/50 dark:hover:bg-slate-800/50'}">
+                  <span class="text-sm leading-none">${a.icon}</span><span>${a.label.replace('Reviewing','Review')}</span>
+                </button>
+              `).join('')}
+            </div>
+          </div>
+
+          <div class="space-y-1">
+            <div class="text-xs font-bold">Skills</div>
+            <div class="flex flex-wrap gap-1">
+              ${(emp.skills || emp.profiles || []).map(p => `<span class="px-2 py-0.5 rounded-md text-[11px] bg-slate-200/70 dark:bg-slate-800 border border-slate-300/50 dark:border-slate-700">${esc(p)}</span>`).join('')}
+            </div>
+          </div>
+
+          <div class="space-y-1">
+            <div class="text-xs font-bold">What they are there for</div>
+            <p class="text-xs text-slate-600 dark:text-slate-400 bg-slate-200/40 dark:bg-slate-900/50 p-2.5 rounded-xl border border-slate-200/70 dark:border-slate-800">${esc(emp.responsibilities)}</p>
+          </div>
+
+          <div class="space-y-1.5">
+            <div class="text-xs font-bold">Assigned Tasks (${empTasks.length})</div>
+            <div class="space-y-1.5">
+              ${empTasks.map(t => `
+                <div class="p-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white/60 dark:bg-slate-900/60 flex items-center justify-between gap-2 text-xs">
+                  <span class="truncate">${esc(t.title)}</span>
+                  <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-800 shrink-0">${esc(t.status.replace('_', ' '))}</span>
+                </div>
+              `).join('') || `<div class="text-xs text-slate-500 italic">No tasks assigned.</div>`}
+            </div>
+          </div>
+        `;
+        detail.querySelector('[data-act="chat"]').onclick = () => { state.sideTab = 'chat'; renderSidebar(); };
+        detail.querySelector('[data-act="task"]').onclick = () => openTaskModal(emp.id);
+        detail.querySelector('[data-act="edit"]').onclick = () => openEmployeeModal(emp);
+        detail.querySelector('#desk-model-sel').onchange = (e) => {
+          emp.model = e.target.value;
+          logActivity(emp.id, `Switched AI model to ${getModel(emp.model).label}`);
+          saveState(); syncAllEmployeeMeshes(); renderAll();
+          toast(`${shortName(emp.name)} now thinks with ${getModel(emp.model).short}`, 'success');
+        };
+        detail.querySelectorAll('[data-set-act]').forEach(btn => {
+          btn.onclick = () => {
+            emp.activity = btn.dataset.setAct;
+            emp.headline = ACTIVITIES[emp.activity].desc;
+            saveState(); syncAllEmployeeMeshes(); renderAll();
+            toast(`${shortName(emp.name)} → ${ACTIVITIES[emp.activity].icon} ${ACTIVITIES[emp.activity].label}`, 'success');
+          };
+        });
+
+        // 3. AI Chat
+        const chatHdr = document.getElementById('chat-header');
+        chatHdr.innerHTML = `
+          <div class="flex items-center gap-2 min-w-0">
+            <div class="w-7 h-7 rounded-lg flex items-center justify-center text-white text-[11px] font-bold shrink-0" style="background:${emp.color}">${esc(initialChar(emp.name))}</div>
+            <div class="min-w-0">
+              <div class="text-xs font-bold truncate">${esc(emp.name)}</div>
+              <div class="text-[10.5px] text-slate-500 dark:text-slate-400 truncate">${ACTIVITIES[emp.activity].icon} ${getModel(emp.model).short}</div>
+            </div>
+          </div>
+          <select id="chat-switch" class="text-xs px-2 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 max-w-[125px]">
+            ${state.employees.map(e => `<option value="${esc(e.id)}" ${e.id === emp.id ? 'selected' : ''}>${esc(shortName(e.name))}</option>`).join('')}
+          </select>
+        `;
+        chatHdr.querySelector('#chat-switch').onchange = (e) => selectEmployee(e.target.value, true);
+
+        const msgs = state.chats[emp.id] || [];
+        const chatBox = document.getElementById('chat-messages');
+        chatBox.innerHTML = msgs.map(m => `
+          <div class="flex ${m.from === 'user' ? 'justify-end' : 'justify-start'}">
+            <div class="max-w-[88%] px-3 py-2 rounded-2xl text-xs leading-relaxed ${m.from === 'user' ? 'bg-emerald-600 text-white rounded-br-sm' : 'bg-slate-200/80 dark:bg-slate-800 rounded-bl-sm'}">
+              <div>${esc(m.text)}</div>
+              <div class="mt-1 text-[9.5px] opacity-65 text-right">${esc(m.time || '')}</div>
+            </div>
+          </div>
+        `).join('');
+        chatBox.scrollTop = chatBox.scrollHeight;
+
+        const qPrompts = ['Status report dao', 'New task: update profile', 'Take a coffee break ☕'];
+        const qp = document.getElementById('chat-quick-prompts');
+        qp.innerHTML = qPrompts.map(q => `<button type="button" data-qp="${esc(q)}" class="px-2.5 py-1 rounded-full text-[11px] bg-slate-200/70 dark:bg-slate-800 hover:opacity-80 whitespace-nowrap cursor-pointer shrink-0">${esc(q)}</button>`).join('');
+        qp.querySelectorAll('[data-qp]').forEach(b => b.onclick = () => sendChat(emp.id, b.dataset.qp));
+
+        // 4. Quick Tasks
+        const tPanel = document.getElementById('side-panel-tasks');
+        tPanel.innerHTML = `
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold">Quick Queue (${state.tasks.length})</span>
+            <button id="side-add-task" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-emerald-600 text-white cursor-pointer">+ Add</button>
+          </div>
+          <div class="space-y-2">
+            ${state.tasks.map(t => {
+              const owner = getEmp(t.employeeId);
+              return `
+                <div class="p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white/60 dark:bg-slate-900/60 space-y-1.5">
+                  <div class="flex items-start justify-between gap-2">
+                    <span class="text-xs font-semibold leading-snug">${esc(t.title)}</span>
+                    <button data-scycle="${esc(t.id)}" class="px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-800 text-[10px] font-semibold shrink-0 cursor-pointer">${esc(t.status.replace('_',' '))}</button>
+                  </div>
+                  <div class="flex items-center justify-between text-[11px] text-slate-500">
+                    <span style="color:${owner.color}" class="font-semibold">${esc(shortName(owner.name))}</span>
+                    <span>${esc(getModel(t.model).short)}</span>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `;
+        tPanel.querySelector('#side-add-task').onclick = () => openTaskModal(emp.id);
+        tPanel.querySelectorAll('[data-scycle]').forEach(b => b.onclick = () => cycleTaskStatus(b.dataset.scycle));
+      }
+
+      function sendChat(empId, text) {
+        if (!text.trim()) return;
+        const emp = getEmp(empId);
+        if (!state.chats[empId]) state.chats[empId] = [];
+        state.chats[empId].push({ from: 'user', text: text.trim(), time: nowTime() });
+
+        const lower = text.toLowerCase();
+        let reply = `Ji Muhib! Ami (${shortName(emp.name)} • ${getModel(emp.model).short}) bujhechi — kajta track korchi.`;
+        if (lower.includes('coffee')) {
+          emp.activity = 'coffee'; emp.headline = 'Coffee break at bar ☕';
+          reply = `Sure Muhib! Coffee Bar-e jacchi ☕ — 5 minute por desk-e firbo.`;
+        } else if (lower.includes('rest') || lower.includes('chill')) {
+          emp.activity = 'resting'; emp.headline = 'Relaxing in lounge 🛋️';
+          reply = `Thanks! Lounge armchair-e ektu rest nicchi 🛋️.`;
+        } else if (lower.includes('task') || lower.includes('koro') || lower.includes('update') || lower.includes('draft') || lower.includes('fix')) {
+          const mdl = chooseBestModel(text, emp.model);
+          state.tasks.unshift({
+            id: uid('t'), title: text.slice(0, 68), employeeId: emp.id, zone: emp.zone,
+            model: mdl, priority: 'high', status: 'in_progress', project: emp.skills?.[0] || 'Office Task', estTokens: +(5 + Math.random() * 10).toFixed(1)
+          });
+          emp.activity = 'typing'; emp.headline = text.slice(0, 28);
+          logActivity(emp.id, `Accepted task via ${getModel(mdl).short}: "${text.slice(0, 44)}"`);
+          reply = `Task board-e add kore ${getModel(mdl).short} diye desk-e boshe kaj shuru korchi 💻.`;
+        }
+
+        state.chats[empId].push({ from: 'agent', text: reply, time: nowTime() });
+        saveState(); syncAllEmployeeMeshes(); renderAll();
+      }
+
+      function cycleTaskStatus(id) {
+        const order = ['todo', 'in_progress', 'review', 'done'];
+        const t = state.tasks.find(x => x.id === id); if (!t) return;
+        const next = order[(order.indexOf(t.status) + 1) % order.length];
+        t.status = next;
+        const emp = getEmp(t.employeeId);
+        if (next === 'in_progress') emp.activity = 'typing';
+        if (next === 'review') emp.activity = 'review';
+        if (next === 'done') emp.activity = 'resting';
+        logActivity(emp.id, `Moved "${t.title}" → ${next.replace('_', ' ')}`);
+        saveState(); syncAllEmployeeMeshes(); renderAll();
+      }
+
+      // ================= TAB: TEAM & ROSTER (Dev Studio style!) =================
+      function renderTeamTab() {
+        const root = document.getElementById('team-departments');
+        root.innerHTML = ZONES.map(z => {
+          const emps = state.employees.filter(e => e.zone === z.id);
+          return `
+            <div class="space-y-2.5">
+              <div class="flex items-center justify-between px-1">
+                <div class="flex items-center gap-2">
+                  <span class="w-2.5 h-2.5 rounded-full" style="background:${z.color}"></span>
+                  <h3 class="text-xs font-bold uppercase tracking-wider text-zinc-200">${esc(z.name)}</h3>
+                  <button data-dept-hire="${z.id}" class="text-[11px] font-semibold text-emerald-400 hover:text-emerald-300 cursor-pointer">+ Hire</button>
+                </div>
+                ${emps.length > 0 && state.employees.length > emps.length ? `<button data-dept-fire="${z.id}" class="text-[11px] font-semibold text-zinc-400 hover:text-rose-400 cursor-pointer">🗑 Let the team go</button>` : ''}
+              </div>
+              <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
+                ${emps.map(e => {
+                  const mdl = getModel(e.model);
+                  const act = ACTIVITIES[e.activity] || ACTIVITIES.typing;
+                  return `
+                    <div data-edit-card="${esc(e.id)}" class="studio-modal rounded-2xl p-4 hover:border-zinc-500 transition cursor-pointer flex flex-col justify-between gap-3">
+                      <div class="space-y-2.5">
+                        <div class="flex items-start justify-between gap-2">
+                          <div class="flex items-center gap-3 min-w-0">
+                            <div class="w-10 h-10 rounded-full flex items-center justify-center text-white text-xs font-extrabold shrink-0 shadow" style="background:${e.color}">${esc(e.name.split(' ').map(w => w[0]).slice(0, 2).join(''))}</div>
+                            <div class="min-w-0">
+                              <div class="font-bold text-sm text-white truncate">${esc(e.name)}</div>
+                              <div class="text-xs text-zinc-400 truncate">${esc(e.role)}</div>
+                            </div>
+                          </div>
+                          <span class="text-[11px] px-2 py-0.5 rounded-full bg-zinc-800 border border-zinc-700 shrink-0">${act.icon} ${act.label}</span>
+                        </div>
+                        <p class="text-xs text-zinc-300 leading-relaxed line-clamp-2">${esc(e.responsibilities)}</p>
+                        <div class="flex flex-wrap gap-1.5">
+                          <span class="px-2 py-0.5 rounded-md text-[10.5px] font-semibold border border-zinc-700 bg-zinc-900" style="color:${mdl.color}">⚡ ${esc(mdl.short)}</span>
+                          ${(e.skills || []).slice(0, 3).map(sk => `<span class="px-2 py-0.5 rounded-md text-[10.5px] bg-zinc-800/90 text-zinc-300 border border-zinc-700/70">${esc(sk)}</span>`).join('')}
+                        </div>
+                      </div>
+                      <div class="flex items-center justify-between pt-2 border-t border-zinc-800 text-[11px] text-zinc-400">
+                        <span>${esc(e.partInWork || 'Makes things')}</span>
+                        <span class="text-emerald-400 font-semibold">Edit / Model / Fire →</span>
+                      </div>
+                    </div>
+                  `;
+                }).join('') || `<div class="studio-modal rounded-2xl p-4 text-xs text-zinc-500 col-span-full">Empty department — click <strong class="text-emerald-400">+ Hire</strong> to add someone.</div>`}
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        root.querySelectorAll('[data-edit-card]').forEach(el => el.onclick = () => openEmployeeModal(getEmp(el.dataset.editCard)));
+        root.querySelectorAll('[data-dept-hire]').forEach(b => b.onclick = () => openEmployeeModal(null, { zone: b.dataset.deptHire }));
+        root.querySelectorAll('[data-dept-fire]').forEach(b => b.onclick = () => {
+          const zid = b.dataset.deptFire;
+          const cnt = state.employees.filter(e => e.zone === zid).length;
+          if (!cnt) return;
+          if (state.employees.length - cnt < 1) { toast('At least 1 AI employee must stay!', 'warn'); return; }
+          state.employees = state.employees.filter(e => e.zone !== zid);
+          if (!state.employees.some(e => e.id === state.selectedEmployeeId)) state.selectedEmployeeId = state.employees[0].id;
+          logActivity(state.employees[0].id, `Cleared ${cnt} staff from ${getZone(zid).short}`);
+          saveState(); syncAllEmployeeMeshes(); renderAll();
+          toast(`Let the ${getZone(zid).short} team go`, 'warn');
+        });
+      }
+
+      // ================= TAB: AI MODEL ROUTER & WORK DISTRIBUTION =================
+      function renderDistributionTab() {
+        document.getElementById('toggle-auto-route').checked = !!state.autoRoute;
+
+        // Model breakdown bars
+        const counts = {};
+        let totalCost = 0;
+        Object.keys(AI_MODELS).forEach(k => counts[k] = { tasks: 0, tokens: 0 });
+        state.tasks.forEach(t => {
+          const k = counts[t.model] ? t.model : 'auto';
+          counts[k].tasks++;
+          counts[k].tokens += (t.estTokens || 5);
+          totalCost += (t.estTokens || 5) * getModel(k).costPer1k;
+        });
+        document.getElementById('dist-cost-est').textContent = `Est. $${totalCost.toFixed(2)} / batch`;
+        const totalTasks = Math.max(1, state.tasks.length);
+        document.getElementById('dist-model-bars').innerHTML = Object.values(AI_MODELS).map(m => {
+          const c = counts[m.id];
+          const pct = Math.round((c.tasks / totalTasks) * 100);
+          return `
+            <div class="space-y-1">
+              <div class="flex items-center justify-between text-xs">
+                <span class="font-semibold text-zinc-100 inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full" style="background:${m.color}"></span>${esc(m.label)}</span>
+                <span class="text-zinc-400 font-mono">${c.tasks} ${c.tasks === 1 ? 'task' : 'tasks'} • ${c.tokens.toFixed(0)}k tok</span>
+              </div>
+              <div class="h-2 rounded-full bg-zinc-800 overflow-hidden">
+                <div class="h-full rounded-full transition-all" style="width:${c.tasks ? Math.max(8, pct) : 0}%;background:${m.color}"></div>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        // Employee workload bars
+        const maxEmpT = Math.max(1, ...state.employees.map(e => state.tasks.filter(t => t.employeeId === e.id).length));
+        document.getElementById('dist-emp-bars').innerHTML = state.employees.map(e => {
+          const cnt = state.tasks.filter(t => t.employeeId === e.id && t.status !== 'done').length;
+          const pct = Math.round((cnt / maxEmpT) * 100);
+          return `
+            <div class="space-y-1">
+              <div class="flex items-center justify-between text-xs">
+                <span class="font-medium text-zinc-200">${esc(shortName(e.name))} <span class="text-zinc-500">(${esc(getModel(e.model).short)})</span></span>
+                <span class="font-mono text-zinc-400">${cnt} active</span>
+              </div>
+              <div class="h-2 rounded-full bg-zinc-800 overflow-hidden">
+                <div class="h-full rounded-full transition-all" style="width:${cnt ? Math.max(12, pct) : 0}%;background:${e.color}"></div>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        // Model table
+        const tbody = document.getElementById('dist-table-body');
+        tbody.innerHTML = state.employees.map(e => {
+          const z = getZone(e.zone);
+          const cnt = state.tasks.filter(t => t.employeeId === e.id).length;
+          return `
+            <tr>
+              <td class="py-2.5 pr-3 font-semibold text-white whitespace-nowrap">
+                <span class="inline-flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full" style="background:${e.color}"></span>${esc(e.name)}</span>
+              </td>
+              <td class="py-2.5 pr-3 text-zinc-400 whitespace-nowrap">${esc(z.short)}</td>
+              <td class="py-2.5 pr-3 text-zinc-300">${esc(e.role)}</td>
+              <td class="py-2.5 pr-3">
+                <select data-row-model="${esc(e.id)}" class="px-2.5 py-1.5 rounded-lg text-xs bg-zinc-900 border border-zinc-700 text-zinc-100">
+                  ${Object.values(AI_MODELS).map(m => `<option value="${m.id}" ${e.model === m.id ? 'selected' : ''}>${esc(m.label)}</option>`).join('')}
+                </select>
+              </td>
+              <td class="py-2.5 pr-3 text-right font-mono text-zinc-300">${cnt}</td>
+              <td class="py-2.5 text-right">
+                <button data-row-task="${esc(e.id)}" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-emerald-600/20 text-emerald-300 border border-emerald-500/35 hover:bg-emerald-600/30 cursor-pointer">+ Task</button>
+              </td>
+            </tr>
+          `;
+        }).join('');
+        tbody.querySelectorAll('[data-row-model]').forEach(sel => {
+          sel.onchange = () => {
+            const emp = getEmp(sel.dataset.rowModel);
+            emp.model = sel.value;
+            logActivity(emp.id, `Model switched to ${getModel(emp.model).label}`);
+            saveState(); syncAllEmployeeMeshes(); renderDistributionTab(); renderHeaderStats();
+            toast(`${shortName(emp.name)} → ${getModel(emp.model).short}`, 'success');
+          };
+        });
+        tbody.querySelectorAll('[data-row-task]').forEach(b => b.onclick = () => openTaskModal(b.dataset.rowTask));
+      }
+
+      // ================= TAB: DASHBOARD / TASKS / APPROVALS / PIPELINE =================
+      function renderDashboardTab() {
+        const working = state.employees.filter(e => e.activity === 'typing' || e.activity === 'review' || e.activity === 'thinking').length;
+        const onBreak = state.employees.filter(e => e.activity === 'coffee' || e.activity === 'resting').length;
+        const openTasks = state.tasks.filter(t => t.status !== 'done').length;
+        const doneTasks = state.tasks.filter(t => t.status === 'done').length;
+        const pendingApp = state.approvals.filter(a => a.status === 'pending').length;
+
+        document.getElementById('kpi-grid').innerHTML = [
+          { label: 'Active AI Staff', val: `${working} / ${state.employees.length}`, sub: `${onBreak} taking coffee/rest break`, col: '#10b981' },
+          { label: 'Open Tasks', val: openTasks, sub: `${doneTasks} completed`, col: '#0ea5e9' },
+          { label: 'Pending Approvals', val: pendingApp, sub: 'Awaiting CEO sign-off', col: '#f59e0b' },
+          { label: 'Tracked Projects', val: state.projects.length, sub: 'Live pipeline board', col: '#6366f1' }
+        ].map(k => `
+          <div class="studio-modal rounded-2xl p-4 space-y-1">
+            <div class="flex items-center justify-between text-xs text-zinc-400">
+              <span>${k.label}</span>
+              <span class="w-2.5 h-2.5 rounded-full" style="background:${k.col}"></span>
+            </div>
+            <div class="text-2xl font-extrabold text-white">${k.val}</div>
+            <div class="text-xs text-zinc-400">${k.sub}</div>
+          </div>
+        `).join('');
+
+        const totalT = Math.max(1, state.tasks.length);
+        document.getElementById('zone-chart').innerHTML = ZONES.map(z => {
+          const empC = state.employees.filter(e => e.zone === z.id).length;
+          const taskC = state.tasks.filter(t => t.zone === z.id).length;
+          return `
+            <div class="space-y-1">
+              <div class="flex items-center justify-between text-xs">
+                <span class="font-semibold text-zinc-100 inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full" style="background:${z.color}"></span>${esc(z.name)}</span>
+                <span class="text-zinc-400">${empC} staff • ${taskC} tasks</span>
+              </div>
+              <div class="h-2 rounded-full bg-zinc-800 overflow-hidden">
+                <div class="h-full rounded-full" style="width:${Math.max(10, Math.round((taskC / totalT) * 100))}%;background:${z.color}"></div>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        const channels = [
+          { name: 'Google Drive & Docs', owner: 'Zarin Tasnim', status: 'Synced', col: '#10b981' },
+          { name: 'ORCID / Scholar / RG', owner: 'Nafisa Karim', status: 'Review Pending', col: '#f59e0b' },
+          { name: 'GitHub & Vercel', owner: 'Raisa Chowdhury', status: 'Staging Ready', col: '#0ea5e9' },
+          { name: 'ESP32 Hardware Lab', owner: 'Farhan Sadik', status: 'Active Debug', col: '#10b981' },
+          { name: 'MSc/PhD Applications', owner: 'Maliha Rahman', status: 'Draft Ready', col: '#f59e0b' },
+          { name: 'e-Portfolio & LinkedIn', owner: 'Arafat Hossain', status: 'Updated', col: '#0ea5e9' }
+        ];
+        document.getElementById('profile-health').innerHTML = channels.map(c => `
+          <div class="p-3 rounded-xl border border-zinc-800 bg-zinc-900/70 space-y-1">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-bold text-zinc-100 truncate">${esc(c.name)}</span>
+              <span class="w-2 h-2 rounded-full shrink-0" style="background:${c.col}"></span>
+            </div>
+            <div class="text-[11px] flex items-center justify-between text-zinc-400">
+              <span>${esc(c.owner)}</span>
+              <span class="font-semibold text-zinc-200">${esc(c.status)}</span>
+            </div>
+          </div>
+        `).join('');
+
+        document.getElementById('activity-feed').innerHTML = state.activity.map(ev => {
+          const emp = getEmp(ev.empId);
+          return `
+            <div class="flex items-center justify-between gap-3 py-2 border-b border-zinc-800/80 last:border-0 text-xs">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <span class="w-2 h-2 rounded-full shrink-0" style="background:${emp.color}"></span>
+                <span class="font-bold text-zinc-100 shrink-0">${esc(shortName(emp.name))}</span>
+                <span class="text-zinc-400 truncate">${esc(ev.text)}</span>
+              </div>
+              <span class="text-[11px] font-mono text-zinc-500 shrink-0">${esc(ev.time)}</span>
+            </div>
+          `;
+        }).join('') || `<div class="text-xs text-zinc-500 text-center py-4">Empty activity log.</div>`;
+      }
+
+      function renderTasksTab() {
+        const empSel = document.getElementById('task-filter-emp');
+        const cur = empSel.value || 'all';
+        empSel.innerHTML = `<option value="all">All employees</option>` + state.employees.map(e => `<option value="${esc(e.id)}">${esc(e.name)}</option>`).join('');
+        empSel.value = cur;
+        const q = (document.getElementById('task-search').value || '').toLowerCase();
+        const fSt = document.getElementById('task-filter-status').value;
+        const filtered = state.tasks.filter(t => {
+          if (empSel.value !== 'all' && t.employeeId !== empSel.value) return false;
+          if (fSt !== 'all' && t.status !== fSt) return false;
+          if (q && !t.title.toLowerCase().includes(q) && !(t.project || '').toLowerCase().includes(q)) return false;
+          return true;
+        });
+
+        const board = document.getElementById('kanban-board');
+        board.innerHTML = TASK_COLS.map(col => {
+          const items = filtered.filter(t => t.status === col.id);
+          return `
+            <div class="studio-modal rounded-2xl p-3 space-y-2.5 flex flex-col">
+              <div class="flex items-center justify-between pb-1.5 border-b border-zinc-800">
+                <span class="text-xs font-bold text-white inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full" style="background:${col.dot}"></span>${col.label}</span>
+                <span class="text-xs font-mono text-zinc-400">${items.length}</span>
+              </div>
+              <div class="space-y-2 flex-1">
+                ${items.map(t => {
+                  const owner = getEmp(t.employeeId);
+                  const mdl = getModel(t.model);
+                  return `
+                    <div class="p-3 rounded-xl border border-zinc-800 bg-zinc-900/80 space-y-2">
+                      <div class="flex items-start justify-between gap-2">
+                        <div class="text-xs font-semibold text-zinc-100 leading-snug">${esc(t.title)}</div>
+                        <button data-del-task="${esc(t.id)}" class="text-zinc-500 hover:text-rose-400 text-xs cursor-pointer">✕</button>
+                      </div>
+                      <div class="flex items-center justify-between text-[10.5px]">
+                        <span class="px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-300">${esc(t.project || 'General')}</span>
+                        <span class="font-semibold" style="color:${mdl.color}">${esc(mdl.short)}</span>
+                      </div>
+                      <div class="flex items-center justify-between pt-1.5 border-t border-zinc-800 text-[11px]">
+                        <span class="font-semibold" style="color:${owner.color}">${esc(shortName(owner.name))}</span>
+                        <button data-cycle-task="${esc(t.id)}" class="px-2 py-0.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 cursor-pointer font-semibold">Move →</button>
+                      </div>
+                    </div>
+                  `;
+                }).join('') || `<div class="text-xs text-zinc-500 text-center py-6">Empty</div>`}
+              </div>
+            </div>
+          `;
+        }).join('');
+        board.querySelectorAll('[data-cycle-task]').forEach(b => b.onclick = () => cycleTaskStatus(b.dataset.cycleTask));
+        board.querySelectorAll('[data-del-task]').forEach(b => b.onclick = () => {
+          state.tasks = state.tasks.filter(t => t.id !== b.dataset.delTask);
+          saveState(); renderAll(); toast('Task deleted');
+        });
+      }
+
+      function renderApprovalsTab() {
+        const pending = state.approvals.filter(a => a.status === 'pending').length;
+        document.getElementById('approval-badge').textContent = `${pending} pending • ${state.approvals.length - pending} resolved`;
+        const root = document.getElementById('approvals-list');
+        root.innerHTML = state.approvals.map(a => {
+          const emp = getEmp(a.employeeId);
+          return `
+            <div class="studio-modal rounded-2xl p-4 space-y-3">
+              <div class="flex items-start justify-between gap-2">
+                <div class="flex items-center gap-2.5">
+                  <div class="w-9 h-9 rounded-xl flex items-center justify-center text-white text-xs font-bold shrink-0" style="background:${emp.color}">${esc(initialChar(emp.name))}</div>
+                  <div>
+                    <div class="font-bold text-sm text-white">${esc(a.title)}</div>
+                    <div class="text-xs text-zinc-400">${esc(emp.name)} • ${esc(a.channel)} • ${esc(a.time)}</div>
+                  </div>
+                </div>
+                <span class="px-2 py-0.5 rounded-full text-[11px] font-bold uppercase ${a.status === 'approved' ? 'bg-emerald-500/20 text-emerald-400' : a.status === 'changes' ? 'bg-rose-500/20 text-rose-400' : 'bg-amber-500/20 text-amber-400'}">${esc(a.status)}</span>
+              </div>
+              <p class="text-xs text-zinc-300 leading-relaxed">${esc(a.summary)}</p>
+              <div class="flex gap-2">
+                ${a.status === 'pending' ? `
+                  <button data-app="approved" data-id="${esc(a.id)}" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white cursor-pointer">Approve</button>
+                  <button data-app="changes" data-id="${esc(a.id)}" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-amber-600 hover:bg-amber-500 text-white cursor-pointer">Request Changes</button>
+                ` : `
+                  <button data-app="pending" data-id="${esc(a.id)}" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-zinc-800 hover:bg-zinc-700 text-zinc-200 cursor-pointer">Re-open</button>
+                `}
+              </div>
+            </div>
+          `;
+        }).join('');
+        root.querySelectorAll('[data-app]').forEach(b => b.onclick = () => {
+          const a = state.approvals.find(x => x.id === b.dataset.id); if (!a) return;
+          a.status = b.dataset.app;
+          const emp = getEmp(a.employeeId);
+          if (a.status === 'approved') { emp.activity = 'resting'; logActivity(emp.id, `CEO approved: ${a.title}`); }
+          if (a.status === 'changes') { emp.activity = 'typing'; logActivity(emp.id, `CEO requested changes: ${a.title}`); }
+          saveState(); syncAllEmployeeMeshes(); renderAll(); toast(`Approval marked as ${a.status}`, 'success');
+        });
+      }
+
+      function renderPipelineTab() {
+        const root = document.getElementById('pipeline-list');
+        root.innerHTML = state.projects.map(p => {
+          const owner = getEmp(p.ownerId);
+          const z = getZone(p.zone);
+          return `
+            <div class="studio-modal rounded-2xl p-4 space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5">
+                  <div class="w-8 h-8 rounded-lg flex items-center justify-center text-white text-xs font-bold" style="background:${z.color}">${esc(p.name[0])}</div>
+                  <div>
+                    <div class="font-bold text-sm text-white">${esc(p.name)}</div>
+                    <div class="text-xs text-zinc-400">Lead: ${esc(owner.name)} • ${esc(p.note)}</div>
+                  </div>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <button data-proj-step="-1" data-proj-id="${esc(p.id)}" class="px-2.5 py-1 rounded-xl text-xs bg-zinc-800 hover:bg-zinc-700 text-zinc-200 cursor-pointer">← Prev</button>
+                  <button data-proj-step="1" data-proj-id="${esc(p.id)}" class="px-2.5 py-1 rounded-xl text-xs font-semibold bg-emerald-600 text-white cursor-pointer">Advance →</button>
+                </div>
+              </div>
+              <div class="grid grid-cols-3 sm:grid-cols-6 gap-1.5">
+                ${PIPELINE_STAGES.map((st, idx) => {
+                  const done = idx < p.stage, curr = idx === p.stage;
+                  return `<button data-proj-set="${idx}" data-proj-id="${esc(p.id)}" class="py-1.5 px-2 rounded-xl text-xs font-semibold border cursor-pointer transition ${curr ? 'bg-emerald-600 text-white border-transparent' : done ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/35' : 'bg-zinc-900 text-zinc-500 border-zinc-800'}">${st}</button>`;
+                }).join('')}
+              </div>
+            </div>
+          `;
+        }).join('');
+        root.querySelectorAll('[data-proj-step]').forEach(b => b.onclick = () => {
+          const p = state.projects.find(x => x.id === b.dataset.projId); if (!p) return;
+          p.stage = Math.max(0, Math.min(PIPELINE_STAGES.length - 1, p.stage + Number(b.dataset.projStep)));
+          logActivity(p.ownerId, `${p.name} moved to ${PIPELINE_STAGES[p.stage]}`);
+          saveState(); renderAll();
+        });
+        root.querySelectorAll('[data-proj-set]').forEach(b => b.onclick = () => {
+          const p = state.projects.find(x => x.id === b.dataset.projId); if (!p) return;
+          p.stage = Number(b.dataset.projSet);
+          logActivity(p.ownerId, `${p.name} set to ${PIPELINE_STAGES[p.stage]}`);
+          saveState(); renderAll();
+        });
+      }
+
+      // ================= DEV STUDIO-STYLE HIRE / EDIT / FIRE MODAL =================
+      const modalRoot = document.getElementById('modal-root');
+      const modalCard = document.getElementById('modal-card');
+      function openModal(html) {
+        modalCard.innerHTML = html;
+        modalRoot.classList.remove('hidden'); modalRoot.classList.add('flex');
+        modalCard.querySelectorAll('[data-close]').forEach(c => { c.onclick = closeModal; });
+      }
+      function closeModal() { modalRoot.classList.add('hidden'); modalRoot.classList.remove('flex'); }
+      modalRoot.addEventListener('click', (e) => { if (e.target === modalRoot) closeModal(); });
+
+      function openEmployeeModal(existing = null, prefill = {}) {
+        const isEdit = !!existing;
+        const swatches = ['#f59e0b', '#0ea5e9', '#10b981', '#6366f1', '#f43f5e', '#8b5cf6', '#14b8a6', '#ec4899'];
+        let tempSkills = isEdit ? [...(existing.skills || existing.profiles || [])] : [...(prefill.skills || ['Web apps', 'Automation'])];
+        let confirmFire = false;
+
+        const renderModalBody = () => {
+          const curGender = existing?.gender || prefill.gender || 'female';
+          openModal(`
+            <div class="flex items-center justify-between border-b border-zinc-800 pb-3">
+              <div>
+                <div class="text-[11px] uppercase tracking-wider text-zinc-400">‹ Studio Roster</div>
+                <h3 class="font-bold text-lg text-white">${isEdit ? esc(existing.name) : 'Hire New AI Employee'}</h3>
+              </div>
+              <button data-close class="w-8 h-8 rounded-lg bg-zinc-800 text-zinc-300 hover:bg-zinc-700 cursor-pointer">✕</button>
+            </div>
+            <form id="m-emp-form" class="space-y-3.5">
+              <div class="flex flex-wrap items-center gap-3">
+                <div class="inline-flex rounded-xl bg-zinc-900 border border-zinc-700 p-0.5 text-xs">
+                  <label class="cursor-pointer"><input type="radio" name="gender" value="female" class="sr-only peer" ${curGender === 'female' ? 'checked' : ''}/><span class="block px-3 py-1.5 rounded-lg peer-checked:bg-zinc-700 peer-checked:text-white text-zinc-400 font-semibold">Female</span></label>
+                  <label class="cursor-pointer"><input type="radio" name="gender" value="male" class="sr-only peer" ${curGender === 'male' ? 'checked' : ''}/><span class="block px-3 py-1.5 rounded-lg peer-checked:bg-zinc-700 peer-checked:text-white text-zinc-400 font-semibold">Male</span></label>
+                </div>
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  ${swatches.map(c => `<label class="cursor-pointer"><input type="radio" name="color" value="${c}" class="sr-only peer" ${(existing?.color || prefill.color || '#0ea5e9') === c ? 'checked' : ''}/><span class="block w-6 h-6 rounded-full border-2 border-transparent peer-checked:border-white peer-checked:scale-110 transition" style="background:${c}"></span></label>`).join('')}
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-[11px] font-semibold text-zinc-400 mb-1">Name <span class="text-rose-400">*</span></label>
+                  <input name="name" required value="${esc(existing?.name || prefill.name || '')}" placeholder="e.g., Ayesha Rahman" class="w-full px-3 py-2 rounded-xl text-xs bg-zinc-900 border border-zinc-700 text-zinc-100"/>
+                </div>
+                <div>
+                  <label class="block text-[11px] font-semibold text-zinc-400 mb-1">Job title <span class="text-rose-400">*</span></label>
+                  <input name="role" required value="${esc(existing?.role || prefill.role || '')}" placeholder="e.g., Video &amp; Reel Editor" class="w-full px-3 py-2 rounded-xl text-xs bg-zinc-900 border border-zinc-700 text-zinc-100"/>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-[11px] font-semibold text-zinc-400 mb-1">Department</label>
+                  <select name="zone" class="w-full px-3 py-2 rounded-xl text-xs bg-zinc-900 border border-zinc-700 text-zinc-100">
+                    ${ZONES.map(z => `<option value="${z.id}" ${(existing?.zone || prefill.zone || 'tech') === z.id ? 'selected' : ''}>${esc(z.name)}</option>`).join('')}
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-[11px] font-semibold text-zinc-400 mb-1">Part in the work</label>
+                  <select name="partInWork" class="w-full px-3 py-2 rounded-xl text-xs bg-zinc-900 border border-zinc-700 text-zinc-100">
+                    ${PART_IN_WORK.map(p => `<option value="${p}" ${(existing?.partInWork || 'Makes things') === p ? 'selected' : ''}>${p}</option>`).join('')}
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-[11px] font-semibold text-zinc-400 mb-1">What they are there for <span class="text-rose-400">*</span></label>
+                <textarea name="responsibilities" rows="2" required placeholder="Describe their daily focus across Muhib's profile..." class="w-full px-3 py-2 rounded-xl text-xs bg-zinc-900 border border-zinc-700 text-zinc-100">${esc(existing?.responsibilities || prefill.responsibilities || '')}</textarea>
+              </div>
+
+              <div>
+                <label class="block text-[11px] font-semibold text-zinc-400 mb-1">Thinks with (AI Model)</label>
+                <select name="model" class="w-full px-3 py-2 rounded-xl text-xs bg-zinc-900 border border-zinc-700 text-zinc-100">
+                  ${Object.values(AI_MODELS).map(m => `<option value="${m.id}" ${(existing?.model || prefill.model || 'auto') === m.id ? 'selected' : ''}>${esc(m.label)} — ${esc(m.desc)}</option>`).join('')}
+                </select>
+              </div>
+
+              <div>
+                <label class="block text-[11px] font-semibold text-zinc-400 mb-1">Skills (${tempSkills.length}/6)</label>
+                <div class="flex flex-wrap items-center gap-1.5 mb-2">
+                  ${tempSkills.map((sk, i) => `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] bg-zinc-800 border border-zinc-700 text-zinc-200">${esc(sk)} <button type="button" data-rm-sk="${i}" class="text-zinc-400 hover:text-rose-400 cursor-pointer">×</button></span>`).join('')}
+                </div>
+                <div class="flex gap-1.5">
+                  <input id="new-skill-inp" type="text" placeholder="Add skill tag (e.g., Next.js)" class="flex-1 px-3 py-1.5 rounded-lg text-xs bg-zinc-900 border border-zinc-700 text-zinc-100"/>
+                  <button type="button" id="btn-add-skill" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-zinc-200 cursor-pointer">+ Add skill</button>
+                </div>
+              </div>
+
+              <label class="flex items-center gap-2 text-xs text-zinc-300 cursor-pointer pt-1">
+                <input type="checkbox" name="canTestFirst" ${(existing?.canTestFirst ?? true) ? 'checked' : ''} class="accent-emerald-500"/>
+                What they make can be tried out, so somebody tests it first
+              </label>
+
+              <div class="flex items-center justify-between pt-3 border-t border-zinc-800">
+                <div class="flex gap-2">
+                  <button type="submit" class="px-4 py-2 rounded-xl text-xs font-semibold bg-zinc-100 hover:bg-white text-zinc-900 cursor-pointer">${isEdit ? 'Save' : 'Hire & Start Tour'}</button>
+                  <button type="button" data-close class="px-3 py-2 rounded-xl text-xs bg-zinc-800 hover:bg-zinc-700 text-zinc-300 cursor-pointer">Cancel</button>
+                </div>
+                ${isEdit && state.employees.length > 1 ? `
+                  <button type="button" id="m-fire-btn" class="px-3.5 py-2 rounded-xl text-xs font-semibold transition cursor-pointer ${confirmFire ? 'bg-rose-600 hover:bg-rose-500 text-white' : 'bg-rose-500/15 hover:bg-rose-500/25 text-rose-400 border border-rose-500/30'}">
+                    ${confirmFire ? 'Yes, let them go' : 'Fire employee'}
+                  </button>
+                ` : ''}
+              </div>
+            </form>
+          `);
+
+          modalCard.querySelectorAll('[data-rm-sk]').forEach(b => b.onclick = () => {
+            tempSkills.splice(Number(b.dataset.rmSk), 1); renderModalBody();
+          });
+          modalCard.querySelector('#btn-add-skill').onclick = () => {
+            const v = modalCard.querySelector('#new-skill-inp').value.trim();
+            if (v && tempSkills.length < 6 && !tempSkills.includes(v)) { tempSkills.push(v); renderModalBody(); }
+          };
+
+          const fireBtn = modalCard.querySelector('#m-fire-btn');
+          if (fireBtn) {
+            fireBtn.onclick = () => {
+              if (!confirmFire) { confirmFire = true; fireBtn.textContent = 'Yes, let them go'; fireBtn.className = 'px-3.5 py-2 rounded-xl text-xs font-semibold bg-rose-600 hover:bg-rose-500 text-white cursor-pointer'; return; }
+              state.employees = state.employees.filter(e => e.id !== existing.id);
+              if (state.selectedEmployeeId === existing.id) state.selectedEmployeeId = state.employees[0].id;
+              logActivity(state.employees[0].id, `Let ${existing.name} go & removed 3D desk`);
+              saveState(); syncAllEmployeeMeshes(); closeModal(); renderAll();
+              toast(`${existing.name} left the studio`, 'warn');
+            };
+          }
+
+          modalCard.querySelector('#m-emp-form').onsubmit = (e) => {
+            e.preventDefault();
+            const fd = new FormData(e.target);
+            const zone = fd.get('zone');
+            const gender = fd.get('gender') || 'female';
+            if (isEdit) {
+              existing.name = fd.get('name').trim();
+              existing.role = fd.get('role').trim();
+              existing.gender = gender;
+              existing.hairStyle = gender === 'female' ? 'long' : 'short';
+              if (existing.zone !== zone) existing.seatIdx = state.employees.filter(x => x.zone === zone && x.id !== existing.id).length;
+              existing.zone = zone;
+              existing.color = fd.get('color') || existing.color;
+              existing.partInWork = fd.get('partInWork');
+              existing.model = fd.get('model');
+              existing.responsibilities = fd.get('responsibilities').trim();
+              existing.skills = [...tempSkills];
+              existing.canTestFirst = !!fd.get('canTestFirst');
+              logActivity(existing.id, `Updated role & AI model (${getModel(existing.model).short})`);
+              saveState(); syncAllEmployeeMeshes(); closeModal(); renderAll();
+              toast(`${existing.name} saved!`, 'success');
+            } else {
+              const sameZone = state.employees.filter(x => x.zone === zone).length;
+              const newId = uid('emp');
+              const emp = {
+                id: newId, name: fd.get('name').trim(), role: fd.get('role').trim(), zone, seatIdx: sameZone,
+                gender, color: fd.get('color') || '#0ea5e9', skin: '#f1c29b', hair: '#1e1b2e',
+                hairStyle: gender === 'female' ? 'long' : 'short', glasses: false,
+                partInWork: fd.get('partInWork'), model: fd.get('model'), canTestFirst: !!fd.get('canTestFirst'),
+                activity: 'typing', headline: 'Onboarding with NOVA 🤖',
+                responsibilities: fd.get('responsibilities').trim(),
+                skills: tempSkills.length ? [...tempSkills] : ['General'],
+                profiles: tempSkills.length ? [...tempSkills] : ['General']
+              };
+              state.employees.push(emp);
+              state.selectedEmployeeId = newId;
+              state.chats[newId] = [{ from: 'agent', text: `Assalamu Alaikum Muhib! Ami ${emp.name} (${emp.role}, powered by ${getModel(emp.model).label}). NOVA amake studio ghuracche — ready to start!`, time: nowTime() }];
+              logActivity(newId, `Hired to ${getZone(zone).name} (${getModel(emp.model).short})`);
+              saveState(); syncAllEmployeeMeshes(); closeModal(); renderAll();
+              toast(`${emp.name} hired! Starting Robot tour 🤖`, 'success');
+              startOnboardingTour(newId);
+            }
+          };
+        };
+        renderModalBody();
+      }
+
+      function openTaskModal(defaultEmpId) {
+        const empId = defaultEmpId || state.selectedEmployeeId || state.employees[0].id;
+        const empDefault = getEmp(empId);
+        openModal(`
+          <div class="flex items-center justify-between border-b border-zinc-800 pb-3">
+            <h3 class="font-bold text-base text-white">Assign New Task</h3>
+            <button data-close class="w-8 h-8 rounded-lg bg-zinc-800 text-zinc-300 cursor-pointer">✕</button>
+          </div>
+          <form id="m-task-form" class="space-y-3">
+            <div>
+              <label class="block text-[11px] font-semibold text-zinc-400 mb-1">Task Title</label>
+              <input name="title" required placeholder="e.g., Draft IEEE methodology section for Solar TinyML paper" class="w-full px-3 py-2 rounded-xl text-xs bg-zinc-900 border border-zinc-700 text-zinc-100"/>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-[11px] font-semibold text-zinc-400 mb-1">Assign To</label>
+                <select name="employeeId" class="w-full px-3 py-2 rounded-xl text-xs bg-zinc-900 border border-zinc-700 text-zinc-100">
+                  ${state.employees.map(e => `<option value="${esc(e.id)}" ${e.id === empId ? 'selected' : ''}>${esc(e.name)}</option>`).join('')}
+                </select>
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-zinc-400 mb-1">AI Model</label>
+                <select name="model" class="w-full px-3 py-2 rounded-xl text-xs bg-zinc-900 border border-zinc-700 text-zinc-100">
+                  ${Object.values(AI_MODELS).map(m => `<option value="${m.id}" ${empDefault.model === m.id ? 'selected' : ''}>${esc(m.label)}</option>`).join('')}
+                </select>
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-[11px] font-semibold text-zinc-400 mb-1">Project</label>
+                <input name="project" value="SHAMS AI" class="w-full px-3 py-2 rounded-xl text-xs bg-zinc-900 border border-zinc-700 text-zinc-100"/>
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-zinc-400 mb-1">Priority</label>
+                <select name="priority" class="w-full px-3 py-2 rounded-xl text-xs bg-zinc-900 border border-zinc-700 text-zinc-100">
+                  <option value="high">High</option>
+                  <option value="medium" selected>Medium</option>
+                  <option value="low">Low</option>
+                </select>
+              </div>
+            </div>
+            <div class="flex justify-end gap-2 pt-2">
+              <button type="button" data-close class="px-3 py-2 rounded-xl text-xs bg-zinc-800 text-zinc-300 cursor-pointer">Cancel</button>
+              <button type="submit" class="px-4 py-2 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white cursor-pointer">Assign &amp; Start</button>
+            </div>
+          </form>
+        `);
+        modalCard.querySelector('#m-task-form').onsubmit = (e) => {
+          e.preventDefault();
+          const fd = new FormData(e.target);
+          const emp = getEmp(fd.get('employeeId'));
+          const title = fd.get('title').trim();
+          const model = fd.get('model') || emp.model;
+          state.tasks.unshift({
+            id: uid('t'), title, employeeId: emp.id, zone: emp.zone, model,
+            priority: fd.get('priority'), status: 'in_progress', project: fd.get('project').trim() || 'General', estTokens: +(5 + Math.random() * 12).toFixed(1)
+          });
+          emp.activity = 'typing'; emp.headline = title.slice(0, 28);
+          logActivity(emp.id, `Assigned (${getModel(model).short}): "${title}"`);
+          saveState(); syncAllEmployeeMeshes(); closeModal(); renderAll();
+          toast(`${shortName(emp.name)} is walking to desk 💻`, 'success');
+        };
+      }
+
+      function openProjectModal() {
+        openModal(`
+          <div class="flex items-center justify-between border-b border-zinc-800 pb-3">
+            <h3 class="font-bold text-base text-white">Add Project to Pipeline</h3>
+            <button data-close class="w-8 h-8 rounded-lg bg-zinc-800 text-zinc-300 cursor-pointer">✕</button>
+          </div>
+          <form id="m-proj-form" class="space-y-3">
+            <div>
+              <label class="block text-[11px] font-semibold text-zinc-400 mb-1">Project Name</label>
+              <input name="name" required placeholder="e.g., Smart Solar Microgrid Twin" class="w-full px-3 py-2 rounded-xl text-xs bg-zinc-900 border border-zinc-700 text-zinc-100"/>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-[11px] font-semibold text-zinc-400 mb-1">Lead Employee</label>
+                <select name="ownerId" class="w-full px-3 py-2 rounded-xl text-xs bg-zinc-900 border border-zinc-700 text-zinc-100">
+                  ${state.employees.map(e => `<option value="${esc(e.id)}">${esc(e.name)}</option>`).join('')}
+                </select>
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-zinc-400 mb-1">Stage</label>
+                <select name="stage" class="w-full px-3 py-2 rounded-xl text-xs bg-zinc-900 border border-zinc-700 text-zinc-100">
+                  ${PIPELINE_STAGES.map((s, i) => `<option value="${i}">${s}</option>`).join('')}
+                </select>
+              </div>
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-zinc-400 mb-1">Note</label>
+              <input name="note" placeholder="Milestone note" class="w-full px-3 py-2 rounded-xl text-xs bg-zinc-900 border border-zinc-700 text-zinc-100"/>
+            </div>
+            <div class="flex justify-end gap-2 pt-2">
+              <button type="button" data-close class="px-3 py-2 rounded-xl text-xs bg-zinc-800 text-zinc-300 cursor-pointer">Cancel</button>
+              <button type="submit" class="px-4 py-2 rounded-xl text-xs font-semibold bg-emerald-600 text-white cursor-pointer">Add Project</button>
+            </div>
+          </form>
+        `);
+        modalCard.querySelector('#m-proj-form').onsubmit = (e) => {
+          e.preventDefault();
+          const fd = new FormData(e.target);
+          const emp = getEmp(fd.get('ownerId'));
+          state.projects.unshift({ id: uid('p'), name: fd.get('name').trim(), ownerId: emp.id, zone: emp.zone, stage: Number(fd.get('stage')), note: fd.get('note').trim() || 'Kickoff ready' });
+          saveState(); closeModal(); renderAll(); toast('Project added!', 'success');
+        };
+      }
+
+      function openSettingsModal() {
+        openModal(`
+          <div class="flex items-center justify-between border-b border-zinc-800 pb-3">
+            <h3 class="font-bold text-base text-white">MUHIB CREATIONS™ Studio Backup</h3>
+            <button data-close class="w-8 h-8 rounded-lg bg-zinc-800 text-zinc-300 cursor-pointer">✕</button>
+          </div>
+          <p class="text-xs text-zinc-400">All hired/fired staff, AI model settings, tasks, approvals, projects, and chats persist automatically in <code>localStorage</code>.</p>
+          <div class="space-y-2">
+            <button id="btn-export" class="w-full px-3.5 py-2.5 rounded-xl text-xs font-semibold bg-zinc-800 hover:bg-zinc-700 text-left text-zinc-100 cursor-pointer">Export Studio Backup (JSON)</button>
+            <label class="block w-full px-3.5 py-2.5 rounded-xl text-xs font-semibold bg-zinc-800 hover:bg-zinc-700 text-zinc-100 cursor-pointer">
+              Import Studio Backup (JSON)
+              <input id="input-import" type="file" accept=".json" class="hidden"/>
+            </label>
+            <button id="btn-reset" class="w-full px-3.5 py-2.5 rounded-xl text-xs font-semibold text-rose-400 border border-rose-500/30 hover:bg-rose-500/10 text-left cursor-pointer">Reset to Default 8-Employee 3D Studio</button>
+          </div>
+        `);
+        modalCard.querySelector('#btn-export').onclick = () => {
+          const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a'); a.href = url; a.download = 'muhib-ai-studio-v3.json'; a.click();
+          URL.revokeObjectURL(url); toast('Exported JSON backup!', 'success');
+        };
+        modalCard.querySelector('#input-import').onchange = (e) => {
+          const f = e.target.files?.[0]; if (!f) return;
+          const r = new FileReader();
+          r.onload = () => {
+            try {
+              state = Object.assign(clone(DEFAULT_STATE), JSON.parse(r.result));
+              saveState(); syncAllEmployeeMeshes(); applyLightingTheme(); closeModal(); renderAll();
+              toast('Studio backup imported!', 'success');
+            } catch { toast('Invalid JSON file', 'warn'); }
+          };
+          r.readAsText(f);
+        };
+        modalCard.querySelector('#btn-reset').onclick = () => {
+          state = clone(DEFAULT_STATE);
+          saveState(); syncAllEmployeeMeshes(); applyLightingTheme(); closeModal(); renderAll();
+          moveCameraTo('overview'); toast('Studio reset to default!', 'warn');
+        };
+      }
+
+      function renderAll() {
+        renderNav();
+        if (state.activeTab === 'floor') renderSidebar();
+        else if (state.activeTab === 'team') renderTeamTab();
+        else if (state.activeTab === 'distribution') renderDistributionTab();
+        else if (state.activeTab === 'dashboard') renderDashboardTab();
+        else if (state.activeTab === 'tasks') renderTasksTab();
+        else if (state.activeTab === 'approvals') renderApprovalsTab();
+        else if (state.activeTab === 'pipeline') renderPipelineTab();
+      }
+
+      // ================= EVENT BINDINGS =================
+      document.getElementById('btn-theme').onclick = () => { state.darkMode = !state.darkMode; saveState(); applyLightingTheme(); };
+      document.getElementById('btn-autolife').onclick = () => {
+        state.autoLife = !state.autoLife; saveState(); renderHeaderStats();
+        toast(state.autoLife ? 'Auto-Life Simulation ON' : 'Auto-Life Simulation PAUSED');
+      };
+      document.getElementById('btn-labels-toggle').onclick = () => { state.showLabels = !state.showLabels; saveState(); };
+      document.getElementById('btn-toggle-sidebar').onclick = () => { state.sidebarOpen = !state.sidebarOpen; renderNav(); };
+      document.getElementById('btn-close-sidebar').onclick = () => { state.sidebarOpen = false; renderNav(); };
+      document.getElementById('btn-quick-task').onclick = () => openTaskModal();
+      document.getElementById('btn-new-task-tab').onclick = () => openTaskModal();
+      document.getElementById('btn-hire-emp').onclick = () => openEmployeeModal();
+      document.getElementById('btn-hire-emp-tab').onclick = () => openEmployeeModal();
+      document.getElementById('btn-replay-tour').onclick = () => startOnboardingTour(state.selectedEmployeeId);
+      document.getElementById('btn-new-project').onclick = openProjectModal;
+      document.getElementById('btn-settings').onclick = openSettingsModal;
+      document.getElementById('btn-clear-activity').onclick = () => { state.activity = []; saveState(); renderDashboardTab(); };
+
+      document.getElementById('tour-end').onclick = endOnboardingTour;
+      document.getElementById('tour-next').onclick = () => {
+        if (!activeTour) return;
+        if (activeTour.stepIndex + 1 >= activeTour.steps.length) { endOnboardingTour(); return; }
+        activeTour.stepIndex++;
+        applyTourStep(activeTour.stepIndex);
+      };
+
+      document.getElementById('ask-missing-form').onsubmit = (e) => {
+        e.preventDefault();
+        const q = document.getElementById('ask-missing-input').value.trim();
+        if (!q) return;
+        const l = q.toLowerCase();
+        const prefill = { name: 'Ayesha Rahman', role: 'AI Specialist', zone: 'tech', model: 'auto', skills: ['Automation', 'Analysis'], responsibilities: q };
+        if (/video|reel|youtube|edit/.test(l)) Object.assign(prefill, { name: 'Tanvir Ahmed', role: 'AI Video & Reel Editor', zone: 'creative', color: '#f43f5e', model: 'gpt4o', skills: ['YouTube', 'Reels', 'Scripts', 'Thumbnails'] });
+        else if (/grant|scholarship|fund|visa/.test(l)) Object.assign(prefill, { name: 'Sumaiya Haque', role: 'Grant & Scholarship Specialist', zone: 'academic', color: '#8b5cf6', model: 'gemini_pro', skills: ['DAAD', 'Erasmus', 'SOP', 'Deadlines'] });
+        else if (/data|ml|python|simulink|paper/.test(l)) Object.assign(prefill, { name: 'Dr. Rashed Karim', role: 'ML & Simulation Researcher', zone: 'research', color: '#0284c7', model: 'gemini_pro', skills: ['Python', 'TinyML', 'MATLAB', 'Plots'] });
+        document.getElementById('ask-missing-input').value = '';
+        openEmployeeModal(null, prefill);
+      };
+
+      document.getElementById('toggle-auto-route').onchange = (e) => { state.autoRoute = e.target.checked; saveState(); toast(state.autoRoute ? 'Auto Model Routing ON' : 'Using each employee default model'); };
+      document.getElementById('distribute-form').onsubmit = (e) => {
+        e.preventDefault();
+        const inp = document.getElementById('distribute-input');
+        autoDistributeGoal(inp.value);
+        inp.value = '';
+      };
+      document.querySelectorAll('[data-goal]').forEach(b => b.onclick = () => autoDistributeGoal(b.dataset.goal));
+
+      document.querySelectorAll('.cam-btn').forEach(b => b.onclick = () => moveCameraTo(b.dataset.cam));
+      document.getElementById('task-search').oninput = renderTasksTab;
+      document.getElementById('task-filter-emp').onchange = renderTasksTab;
+      document.getElementById('task-filter-status').onchange = renderTasksTab;
+      document.getElementById('chat-form').onsubmit = (e) => {
+        e.preventDefault();
+        const inp = document.getElementById('chat-input');
+        sendChat(state.selectedEmployeeId, inp.value);
+        inp.value = '';
+      };
+
+      window.addEventListener('DOMContentLoaded', () => {
+        initThree();
+        renderAll();
+      });
+    })();
+  </script>
+</body>
+</html>
