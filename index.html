@@ -92,6 +92,84 @@
     #canvas-wrap canvas {
       display: block; width: 100%; height: 100%; outline: none;
     }
+
+    /* Safe Markdown rendering for AI chat & deliverables */
+    .md-body { line-height: 1.55; word-break: break-word; }
+    .md-body p { margin: 0.35em 0; }
+    .md-body p:first-child { margin-top: 0; }
+    .md-body p:last-child { margin-bottom: 0; }
+    .md-body h1, .md-body h2, .md-body h3 {
+      font-weight: 700; margin: 0.7em 0 0.3em; line-height: 1.3;
+    }
+    .md-body h1 { font-size: 1.12em; }
+    .md-body h2 { font-size: 1.04em; color: #34d399; }
+    .md-body h3 { font-size: 0.96em; color: #38bdf8; }
+    .md-body ul, .md-body ol { margin: 0.35em 0; padding-left: 1.3em; }
+    .md-body ul { list-style-type: disc; }
+    .md-body ol { list-style-type: decimal; }
+    .md-body li { margin: 0.16em 0; }
+    .md-body blockquote {
+      border-left: 3px solid #10b981;
+      padding: 0.2em 0.65em;
+      margin: 0.4em 0;
+      opacity: 0.9;
+      background: rgba(16, 185, 129, 0.08);
+      border-radius: 0 6px 6px 0;
+    }
+    .md-body hr { border: 0; border-top: 1px solid rgba(148, 163, 184, 0.25); margin: 0.65em 0; }
+    .md-body a { color: #38bdf8; text-decoration: underline; }
+    .md-body code.inline-code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.88em;
+      padding: 0.1em 0.35em;
+      border-radius: 5px;
+      background: rgba(15, 23, 42, 0.14);
+    }
+    html.dark .md-body code.inline-code, .studio-modal .md-body code.inline-code {
+      background: rgba(15, 23, 42, 0.8);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      color: #7dd3fc;
+    }
+    .md-body .code-wrap {
+      margin: 0.5em 0;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      background: #0b1120;
+    }
+    .md-body .code-hdr {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 4px 10px;
+      background: #111827;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+      font-size: 10px;
+      color: #94a3b8;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    .md-body .code-hdr button {
+      background: rgba(56, 189, 248, 0.14);
+      color: #7dd3fc;
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      border-radius: 5px;
+      padding: 1px 7px;
+      font-size: 10px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .md-body .code-hdr button:hover { background: rgba(56, 189, 248, 0.28); }
+    .md-body pre {
+      margin: 0;
+      padding: 10px;
+      overflow-x: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+      line-height: 1.48;
+      color: #e2e8f0;
+    }
+    @keyframes aiSpin { to { transform: rotate(360deg); } }
+    .ai-spin { display: inline-block; animation: aiSpin 0.85s linear infinite; }
   </style>
 </head>
 <body class="bg-slate-200 dark:bg-slate-950 text-slate-900 dark:text-slate-100 select-none">
@@ -143,6 +221,11 @@
 
       <!-- Right Controls -->
       <div class="flex items-center gap-1.5 shrink-0">
+        <button id="btn-ai-setup" title="Configure Real AI API Keys & Status" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold border transition cursor-pointer flex items-center gap-1.5 whitespace-nowrap bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/35 hover:opacity-90">
+          <span id="ai-setup-dot" class="w-2 h-2 rounded-full bg-amber-500"></span>
+          <span id="ai-setup-label" class="hidden sm:inline">Connect AI</span>
+        </button>
+
         <button id="btn-autolife" title="Toggle Auto-Life AI Simulation" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold border transition cursor-pointer flex items-center gap-1.5">
           <span id="autolife-dot" class="w-2 h-2 rounded-full bg-emerald-500"></span>
           <span class="hidden md:inline">Auto-Life</span>
@@ -284,12 +367,18 @@
           </div>
           <form id="distribute-form" class="flex flex-wrap sm:flex-nowrap gap-2">
             <input id="distribute-input" type="text" placeholder="Enter goal to split (e.g., Publish Solar TinyML paper &amp; ship SHAMS AI v2)" class="flex-1 min-w-0 px-3.5 py-2.5 rounded-xl text-xs bg-zinc-900 border border-zinc-700 text-zinc-100 placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
-            <button type="submit" class="px-4 py-2.5 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white cursor-pointer shrink-0">⚡ Auto-Distribute Work</button>
+            <button id="btn-distribute-submit" type="submit" class="px-4 py-2.5 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white cursor-pointer shrink-0">⚡ Auto-Distribute Work</button>
           </form>
-          <div class="flex flex-wrap gap-1.5 text-[11px]">
-            <button type="button" data-goal="Publish Solar TinyML Battery SoH Paper to IEEE" class="px-2.5 py-1 rounded-full bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-zinc-300 cursor-pointer">📄 IEEE Paper Launch</button>
-            <button type="button" data-goal="Ship SHAMS AI v2 with ESP32 telemetry &amp; LinkedIn promo" class="px-2.5 py-1 rounded-full bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-zinc-300 cursor-pointer">🚀 SHAMS AI v2 Release</button>
-            <button type="button" data-goal="Apply to 5 funded MSc/PhD labs in Germany &amp; update portfolio" class="px-2.5 py-1 rounded-full bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-zinc-300 cursor-pointer">🎓 Funded MSc Sprint</button>
+          <div class="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+            <div class="flex flex-wrap gap-1.5">
+              <button type="button" data-goal="Publish Solar TinyML Battery SoH Paper to IEEE" class="px-2.5 py-1 rounded-full bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-zinc-300 cursor-pointer">📄 IEEE Paper Launch</button>
+              <button type="button" data-goal="Ship SHAMS AI v2 with ESP32 telemetry &amp; LinkedIn promo" class="px-2.5 py-1 rounded-full bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-zinc-300 cursor-pointer">🚀 SHAMS AI v2 Release</button>
+              <button type="button" data-goal="Apply to 5 funded MSc/PhD labs in Germany &amp; update portfolio" class="px-2.5 py-1 rounded-full bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-zinc-300 cursor-pointer">🎓 Funded MSc Sprint</button>
+            </div>
+            <div class="flex items-center gap-2">
+              <span id="ai-planner-badge" class="text-[10.5px] font-mono text-zinc-400">Planner: Ready</span>
+              <button type="button" id="btn-run-all-tasks" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-sky-600 hover:bg-sky-500 text-white cursor-pointer whitespace-nowrap">▶ Run All Assigned Tasks</button>
+            </div>
           </div>
         </div>
 
@@ -1975,16 +2064,553 @@
         )[0];
       }
 
-      function autoDistributeGoal(goalText) {
-        const g = goalText.trim();
-        if (!g) return;
+      // =========================================================================
+      // REAL AI ENGINE LAYER (BYOK + Server Env + Vercel AI Gateway)
+      // =========================================================================
+      const AI_KEYS_STORAGE = 'muhib_ai_keys_v1';
+      let aiStatus = { ready: false, status: {}, checked: false };
+      let executingTaskIds = new Set();
+      let isRunningBatch = false;
+
+      function loadAiKeys() {
+        try {
+          const parsed = JSON.parse(localStorage.getItem(AI_KEYS_STORAGE) || '{}');
+          return {
+            gemini: String(parsed.gemini || '').trim(),
+            openai: String(parsed.openai || '').trim(),
+            anthropic: String(parsed.anthropic || '').trim(),
+            gateway: String(parsed.gateway || '').trim()
+          };
+        } catch {
+          return { gemini: '', openai: '', anthropic: '', gateway: '' };
+        }
+      }
+
+      function saveAiKeys(keys) {
+        const clean = {
+          gemini: String(keys.gemini || '').trim(),
+          openai: String(keys.openai || '').trim(),
+          anthropic: String(keys.anthropic || '').trim(),
+          gateway: String(keys.gateway || '').trim()
+        };
+        try { localStorage.setItem(AI_KEYS_STORAGE, JSON.stringify(clean)); } catch {}
+        return clean;
+      }
+
+      function clearAiKeys() {
+        try { localStorage.removeItem(AI_KEYS_STORAGE); } catch {}
+      }
+
+      function getAiHeaders() {
+        const k = loadAiKeys();
+        const h = { 'Content-Type': 'application/json' };
+        if (k.gemini) h['x-gemini-key'] = k.gemini;
+        if (k.openai) h['x-openai-key'] = k.openai;
+        if (k.anthropic) h['x-anthropic-key'] = k.anthropic;
+        if (k.gateway) h['x-gateway-key'] = k.gateway;
+        return h;
+      }
+
+      function hasAnyLocalKey() {
+        const k = loadAiKeys();
+        return Boolean(k.gemini || k.openai || k.anthropic || k.gateway);
+      }
+
+      function updateAiStatusPill() {
+        const btn = document.getElementById('btn-ai-setup');
+        const dot = document.getElementById('ai-setup-dot');
+        const lbl = document.getElementById('ai-setup-label');
+        if (!btn || !dot || !lbl) return;
+        const ready = Boolean(aiStatus.ready || hasAnyLocalKey());
+        if (ready) {
+          btn.className = 'px-2.5 py-1.5 rounded-xl text-xs font-semibold border transition cursor-pointer flex items-center gap-1.5 whitespace-nowrap bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/35 hover:opacity-90';
+          dot.className = 'w-2 h-2 rounded-full bg-emerald-500 animate-pulse';
+          lbl.textContent = 'AI Live';
+        } else {
+          btn.className = 'px-2.5 py-1.5 rounded-xl text-xs font-semibold border transition cursor-pointer flex items-center gap-1.5 whitespace-nowrap bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/35 hover:opacity-90';
+          dot.className = 'w-2 h-2 rounded-full bg-amber-500';
+          lbl.textContent = 'Connect AI';
+        }
+        const badge = document.getElementById('ai-planner-badge');
+        if (badge) {
+          badge.textContent = ready ? 'Planner: Live AI Ready' : 'Planner: Local fallback (add key)';
+          badge.className = `text-[10.5px] font-mono ${ready ? 'text-emerald-400' : 'text-amber-400'}`;
+        }
+      }
+
+      async function checkAiStatus() {
+        updateAiStatusPill();
+        try {
+          const res = await fetch('/api/status', { headers: getAiHeaders(), cache: 'no-store' });
+          if (!res.ok) throw new Error('Status endpoint unavailable');
+          const data = await res.json();
+          aiStatus = { ready: Boolean(data.ready), status: data.status || {}, checked: true };
+        } catch {
+          aiStatus = { ready: hasAnyLocalKey(), status: {}, checked: true };
+        }
+        updateAiStatusPill();
+        return aiStatus;
+      }
+
+      // XSS-safe Markdown Renderer with copyable fenced code blocks
+      function renderMarkdown(raw) {
+        const src = String(raw || '').replace(/\r\n/g, '\n');
+        const codeBlocks = [];
+        const withPlaceholders = src.replace(/```([a-zA-Z0-9_+#.-]*)\n?([\s\S]*?)```/g, (_, lang, code) => {
+          const idx = codeBlocks.length;
+          codeBlocks.push({ lang: (lang || 'code').trim(), code: code.replace(/\n$/, '') });
+          return `\u0000CODEBLOCK_${idx}\u0000`;
+        });
+
+        const inlineFormat = (line) => {
+          let s = esc(line);
+          s = s.replace(/`([^`\n]+)`/g, '<code class="inline-code">$1</code>');
+          s = s.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+          s = s.replace(/(^|[\s(])\*([^*\n]+)\*(?=[\s).,!?:;]|$)/g, '$1<em>$2</em>');
+          s = s.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
+          return s;
+        };
+
+        const lines = withPlaceholders.split('\n');
+        const out = [];
+        let listType = null;
+        const closeList = () => {
+          if (listType) { out.push(`</${listType}>`); listType = null; }
+        };
+
+        for (let i = 0; i < lines.length; i++) {
+          const rawLine = lines[i];
+          const trimmed = rawLine.trim();
+
+          const cbMatch = trimmed.match(/^\u0000CODEBLOCK_(\d+)\u0000$/);
+          if (cbMatch) {
+            closeList();
+            const blk = codeBlocks[Number(cbMatch[1])];
+            out.push(
+              `<div class="code-wrap"><div class="code-hdr"><span>${esc(blk.lang)}</span><button type="button" class="btn-copy-code">Copy</button></div><pre><code>${esc(blk.code)}</code></pre></div>`
+            );
+            continue;
+          }
+          if (!trimmed) { closeList(); continue; }
+          if (/^---+$/.test(trimmed)) { closeList(); out.push('<hr/>'); continue; }
+          if (trimmed.startsWith('### ')) { closeList(); out.push(`<h3>${inlineFormat(trimmed.slice(4))}</h3>`); continue; }
+          if (trimmed.startsWith('## ')) { closeList(); out.push(`<h2>${inlineFormat(trimmed.slice(3))}</h2>`); continue; }
+          if (trimmed.startsWith('# ')) { closeList(); out.push(`<h1>${inlineFormat(trimmed.slice(2))}</h1>`); continue; }
+          if (trimmed.startsWith('> ')) { closeList(); out.push(`<blockquote>${inlineFormat(trimmed.slice(2))}</blockquote>`); continue; }
+
+          const ulMatch = rawLine.match(/^\s*[-*•]\s+(.+)$/);
+          if (ulMatch) {
+            if (listType !== 'ul') { closeList(); out.push('<ul>'); listType = 'ul'; }
+            out.push(`<li>${inlineFormat(ulMatch[1])}</li>`);
+            continue;
+          }
+          const olMatch = rawLine.match(/^\s*\d+[.)]\s+(.+)$/);
+          if (olMatch) {
+            if (listType !== 'ol') { closeList(); out.push('<ol>'); listType = 'ol'; }
+            out.push(`<li>${inlineFormat(olMatch[1])}</li>`);
+            continue;
+          }
+
+          closeList();
+          out.push(`<p>${inlineFormat(trimmed)}</p>`);
+        }
+        closeList();
+        return `<div class="md-body">${out.join('')}</div>`;
+      }
+
+      function bindMarkdownCopyButtons(container) {
+        if (!container) return;
+        container.querySelectorAll('.btn-copy-code').forEach(btn => {
+          btn.onclick = async () => {
+            const codeEl = btn.closest('.code-wrap')?.querySelector('pre code');
+            if (!codeEl) return;
+            try {
+              await navigator.clipboard.writeText(codeEl.textContent || '');
+              const prev = btn.textContent;
+              btn.textContent = 'Copied!';
+              setTimeout(() => { btn.textContent = prev; }, 1400);
+            } catch {
+              toast('Copy failed — select manually', 'warn');
+            }
+          };
+        });
+      }
+
+      function downloadMarkdownFile(filename, content) {
+        const blob = new Blob([content], { type: 'text/markdown;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        a.click();
+        URL.revokeObjectURL(url);
+      }
+
+      function exportAllDeliverables() {
+        const done = state.tasks.filter(t => t.output && String(t.output).trim());
+        if (!done.length) {
+          toast('No AI deliverables yet — click "Run with AI" on any task first!', 'warn');
+          return;
+        }
+        const sections = [
+          `# MUHIB CREATIONS™ AI Office — Deliverables Dossier`,
+          `Generated: ${new Date().toLocaleString()}`,
+          `Total deliverables: ${done.length}`,
+          ''
+        ];
+        done.forEach((t, idx) => {
+          const owner = getEmp(t.employeeId);
+          sections.push(
+            `---`,
+            `## ${idx + 1}. ${t.title}`,
+            `- **Owner:** ${owner.name} (${owner.role})`,
+            `- **Project:** ${t.project || 'General'}`,
+            `- **Status:** ${t.status.replace('_', ' ')}`,
+            `- **Model Used:** ${t.modelUsed || getModel(t.model).short}`,
+            t.actualTokens ? `- **Tokens Used:** ${t.actualTokens}` : '',
+            '',
+            t.output,
+            ''
+          );
+        });
+        downloadMarkdownFile('muhib-ai-office-deliverables.md', sections.filter(x => x !== null).join('\n'));
+        toast(`Exported ${done.length} deliverable(s) to .md!`, 'success');
+      }
+
+      function openAiSetupModal() {
+        const keys = loadAiKeys();
+        const st = aiStatus.status || {};
+        const pill = (active, label) =>
+          `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-semibold border ${active ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/35' : 'bg-zinc-800 text-zinc-400 border-zinc-700'}"><span class="w-1.5 h-1.5 rounded-full ${active ? 'bg-emerald-400' : 'bg-zinc-500'}"></span>${label}</span>`;
+
+        openModal(`
+          <div class="flex items-center justify-between border-b border-zinc-800 pb-3">
+            <div>
+              <h3 class="font-bold text-base text-white">⚡ AI Engine &amp; API Keys</h3>
+              <p class="text-[11px] text-zinc-400">Connect a real LLM so all 8+ employees can chat, plan, and execute real work.</p>
+            </div>
+            <button data-close class="w-8 h-8 rounded-lg bg-zinc-800 text-zinc-300 cursor-pointer">✕</button>
+          </div>
+
+          <div class="p-3 rounded-xl bg-zinc-900/90 border border-zinc-800 space-y-2">
+            <div class="text-[11px] font-bold uppercase tracking-wider text-zinc-400">Live Provider Status</div>
+            <div class="flex flex-wrap gap-1.5">
+              ${pill(st.serverGemini || st.clientGemini, 'Gemini API')}
+              ${pill(st.serverOpenai || st.clientOpenai, 'OpenAI API')}
+              ${pill(st.serverAnthropic || st.clientAnthropic, 'Anthropic API')}
+              ${pill(st.serverGateway || st.clientGateway || st.vercelOidc, 'Vercel AI Gateway')}
+            </div>
+            <p class="text-[10.5px] text-zinc-400 leading-relaxed">
+              Server keys (Vercel Env Vars) work across all your devices. Browser keys below stay strictly in your own browser <code>localStorage</code> and are <strong>excluded</strong> from JSON backups.
+            </p>
+          </div>
+
+          <form id="m-ai-keys-form" class="space-y-3">
+            <div>
+              <div class="flex items-center justify-between mb-1">
+                <label class="text-[11px] font-semibold text-zinc-200">Gemini API Key <span class="text-emerald-400">(Recommended — Free tier)</span></label>
+                <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" class="text-[10.5px] text-sky-400 hover:underline">Get key →</a>
+              </div>
+              <input name="gemini" type="password" value="${esc(keys.gemini)}" placeholder="AIza..." autocomplete="off" class="w-full px-3 py-2 rounded-xl text-xs bg-zinc-900 border border-zinc-700 text-zinc-100 font-mono"/>
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-zinc-200 mb-1">OpenAI API Key <span class="text-zinc-500">(Optional — GPT-4o / 4.1)</span></label>
+              <input name="openai" type="password" value="${esc(keys.openai)}" placeholder="sk-..." autocomplete="off" class="w-full px-3 py-2 rounded-xl text-xs bg-zinc-900 border border-zinc-700 text-zinc-100 font-mono"/>
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-zinc-200 mb-1">Anthropic API Key <span class="text-zinc-500">(Optional — Claude Sonnet 4)</span></label>
+              <input name="anthropic" type="password" value="${esc(keys.anthropic)}" placeholder="sk-ant-..." autocomplete="off" class="w-full px-3 py-2 rounded-xl text-xs bg-zinc-900 border border-zinc-700 text-zinc-100 font-mono"/>
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-zinc-200 mb-1">Vercel AI Gateway Key <span class="text-zinc-500">(Optional — multi-model router)</span></label>
+              <input name="gateway" type="password" value="${esc(keys.gateway)}" placeholder="vck_..." autocomplete="off" class="w-full px-3 py-2 rounded-xl text-xs bg-zinc-900 border border-zinc-700 text-zinc-100 font-mono"/>
+            </div>
+
+            <div id="ai-test-result" class="hidden p-2.5 rounded-xl text-xs border"></div>
+
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-zinc-800">
+              <div class="flex gap-2">
+                <button type="button" id="btn-clear-ai-keys" class="px-3 py-2 rounded-xl text-xs font-semibold text-rose-400 border border-rose-500/30 hover:bg-rose-500/10 cursor-pointer">Clear Keys</button>
+                <button type="button" id="btn-test-ai" class="px-3 py-2 rounded-xl text-xs font-semibold bg-sky-600/20 text-sky-300 border border-sky-500/35 hover:bg-sky-600/30 cursor-pointer">🔌 Test Connection</button>
+              </div>
+              <div class="flex gap-2">
+                <button type="button" data-close class="px-3 py-2 rounded-xl text-xs bg-zinc-800 text-zinc-300 cursor-pointer">Close</button>
+                <button type="submit" class="px-4 py-2 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white cursor-pointer">Save Keys</button>
+              </div>
+            </div>
+          </form>
+        `);
+
+        const form = modalCard.querySelector('#m-ai-keys-form');
+        const resBox = modalCard.querySelector('#ai-test-result');
+        const showResult = (msg, ok) => {
+          resBox.className = `p-2.5 rounded-xl text-xs border ${ok ? 'bg-emerald-500/10 text-emerald-300 border-emerald-500/35' : 'bg-rose-500/10 text-rose-300 border-rose-500/35'}`;
+          resBox.textContent = msg;
+        };
+
+        form.onsubmit = async (e) => {
+          e.preventDefault();
+          const fd = new FormData(form);
+          saveAiKeys({
+            gemini: fd.get('gemini'),
+            openai: fd.get('openai'),
+            anthropic: fd.get('anthropic'),
+            gateway: fd.get('gateway')
+          });
+          await checkAiStatus();
+          showResult(hasAnyLocalKey() || aiStatus.ready ? 'Saved! Ready to run real AI calls. Click Test Connection to verify.' : 'Keys cleared.', hasAnyLocalKey() || aiStatus.ready);
+          toast('AI keys updated locally!', 'success');
+        };
+
+        modalCard.querySelector('#btn-clear-ai-keys').onclick = async () => {
+          clearAiKeys();
+          form.querySelectorAll('input[type="password"]').forEach(i => i.value = '');
+          await checkAiStatus();
+          showResult('Browser API keys cleared.', true);
+          toast('Cleared local AI keys', 'warn');
+        };
+
+        modalCard.querySelector('#btn-test-ai').onclick = async () => {
+          const fd = new FormData(form);
+          saveAiKeys({
+            gemini: fd.get('gemini'),
+            openai: fd.get('openai'),
+            anthropic: fd.get('anthropic'),
+            gateway: fd.get('gateway')
+          });
+          const btn = modalCard.querySelector('#btn-test-ai');
+          btn.disabled = true;
+          btn.textContent = 'Testing...';
+          const t0 = performance.now();
+          try {
+            const resp = await fetch('/api/chat', {
+              method: 'POST',
+              headers: getAiHeaders(),
+              body: JSON.stringify({
+                employee: getEmp(state.selectedEmployeeId),
+                history: [],
+                message: 'Reply with a crisp 1-sentence greeting confirming MUHIB CREATIONS AI Office is live.',
+                modelId: 'auto'
+              })
+            });
+            const data = await resp.json().catch(() => ({}));
+            const ms = Math.round(performance.now() - t0);
+            if (!resp.ok) throw new Error(data.error || `HTTP ${resp.status}`);
+            await checkAiStatus();
+            showResult(`✅ Connected! ${data.modelUsed} (${data.provider}) responded in ${ms}ms: "${String(data.reply || '').slice(0, 120)}"`, true);
+          } catch (err) {
+            showResult(`❌ ${err.message || 'Connection failed'}`, false);
+          } finally {
+            btn.disabled = false;
+            btn.textContent = '🔌 Test Connection';
+          }
+        };
+      }
+
+      async function executeTaskWithAI(taskId, revisionFeedback = '') {
+        const task = state.tasks.find(t => t.id === taskId);
+        if (!task) return false;
+        if (executingTaskIds.has(taskId)) return false;
+
+        const emp = getEmp(task.employeeId);
+        executingTaskIds.add(taskId);
+        task.status = 'in_progress';
+        emp.activity = 'typing';
+        emp.headline = `AI working: ${task.title.slice(0, 22)}`;
+        saveState(); syncAllEmployeeMeshes(); renderAll();
+        toast(`${shortName(emp.name)} is executing task with AI...`, 'info');
+
+        try {
+          const resp = await fetch('/api/execute', {
+            method: 'POST',
+            headers: getAiHeaders(),
+            body: JSON.stringify({
+              task,
+              employee: emp,
+              modelId: task.model || emp.model || 'auto',
+              revisionFeedback,
+              previousOutput: revisionFeedback ? (task.output || '') : ''
+            })
+          });
+          const data = await resp.json().catch(() => ({}));
+          if (!resp.ok) {
+            if (data.needsKey) {
+              toast('Add an API key first to execute real tasks!', 'warn');
+              openAiSetupModal();
+            } else {
+              toast(data.error || `Task failed (HTTP ${resp.status})`, 'warn');
+            }
+            return false;
+          }
+
+          task.output = data.output || '';
+          task.outputSummary = data.summary || '';
+          task.modelUsed = data.modelUsed || getModel(task.model).short;
+          task.provider = data.provider || '';
+          task.actualTokens = data.tokensUsed || 0;
+          task.completedAt = nowTime();
+          task.status = 'review';
+
+          // Create or update linked Approval entry
+          let app = state.approvals.find(a => a.taskId === task.id);
+          const appTitle = `Review Deliverable: ${task.title.slice(0, 62)}`;
+          if (app) {
+            app.title = appTitle;
+            app.summary = task.outputSummary || 'Revised deliverable ready for CEO approval.';
+            app.status = 'pending';
+            app.time = nowTime();
+          } else {
+            app = {
+              id: uid('a'),
+              taskId: task.id,
+              title: appTitle,
+              employeeId: emp.id,
+              channel: `${task.project || 'AI Output'} • ${task.modelUsed}`,
+              summary: task.outputSummary || 'Deliverable generated by AI and ready for review.',
+              status: 'pending',
+              time: nowTime()
+            };
+            state.approvals.unshift(app);
+          }
+
+          emp.activity = 'review';
+          emp.headline = 'Ready for CEO review!';
+          logActivity(emp.id, `Generated deliverable via ${task.modelUsed} (${task.actualTokens} tok): "${task.title.slice(0, 42)}"`);
+          saveState(); syncAllEmployeeMeshes(); renderAll();
+          toast(`Deliverable ready from ${shortName(emp.name)}!`, 'success');
+          if (!isRunningBatch) openDeliverableModal(task);
+          return true;
+        } catch (err) {
+          toast(`Network error: ${err.message}`, 'warn');
+          return false;
+        } finally {
+          executingTaskIds.delete(taskId);
+          renderAll();
+        }
+      }
+
+      function openDeliverableModal(task, focusRevision = false) {
+        if (!task) return;
+        const emp = getEmp(task.employeeId);
+        const hasOutput = Boolean(task.output && String(task.output).trim());
+        openModal(`
+          <div class="flex items-start justify-between gap-3 border-b border-zinc-800 pb-3">
+            <div class="min-w-0">
+              <div class="flex items-center gap-2 text-[10.5px] font-semibold text-zinc-400">
+                <span class="w-2 h-2 rounded-full" style="background:${emp.color}"></span>
+                <span>${esc(emp.name)}</span>
+                <span>•</span>
+                <span>${esc(task.project || 'General')}</span>
+                ${task.modelUsed ? `<span>•</span><span class="text-sky-400 font-mono">${esc(task.modelUsed)}</span>` : ''}
+                ${task.actualTokens ? `<span>•</span><span class="font-mono">${task.actualTokens} tok</span>` : ''}
+              </div>
+              <h3 class="font-bold text-sm sm:text-base text-white mt-1 leading-snug">${esc(task.title)}</h3>
+            </div>
+            <button data-close class="w-8 h-8 rounded-lg bg-zinc-800 text-zinc-300 cursor-pointer shrink-0">✕</button>
+          </div>
+
+          <div id="deliv-content" class="max-h-[46vh] overflow-y-auto nice-scroll p-3.5 rounded-xl bg-zinc-950/80 border border-zinc-800 text-xs text-zinc-100 select-text">
+            ${hasOutput ? renderMarkdown(task.output) : '<p class="text-zinc-400 italic">No AI deliverable generated yet. Click "Run with AI" to generate real output.</p>'}
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            ${hasOutput ? `
+              <button type="button" id="btn-deliv-copy" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-zinc-100 cursor-pointer">📋 Copy All</button>
+              <button type="button" id="btn-deliv-dl" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-zinc-100 cursor-pointer">⬇️ Download .md</button>
+              <button type="button" id="btn-deliv-approve" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white cursor-pointer">✅ Approve &amp; Complete</button>
+            ` : `
+              <button type="button" id="btn-deliv-run" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-sky-600 hover:bg-sky-500 text-white cursor-pointer">▶ Run with AI</button>
+            `}
+          </div>
+
+          ${hasOutput ? `
+            <form id="m-revise-form" class="pt-2 border-t border-zinc-800 space-y-2">
+              <label class="block text-[11px] font-semibold text-zinc-400">Request AI Revision (optional)</label>
+              <textarea name="feedback" rows="2" placeholder="e.g., Make the IEEE abstract tighter, add ESP32 pin wiring table, or shorten the cold email..." class="w-full px-3 py-2 rounded-xl text-xs bg-zinc-900 border border-zinc-700 text-zinc-100 focus:outline-none focus:ring-2 focus:ring-amber-500"></textarea>
+              <div class="flex justify-end gap-2">
+                <button type="button" data-close class="px-3 py-1.5 rounded-xl text-xs bg-zinc-800 text-zinc-300 cursor-pointer">Close</button>
+                <button type="submit" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-amber-600 hover:bg-amber-500 text-white cursor-pointer">🔄 Revise with AI</button>
+              </div>
+            </form>
+          ` : ''}
+        `);
+
+        bindMarkdownCopyButtons(modalCard.querySelector('#deliv-content'));
+
+        const runBtn = modalCard.querySelector('#btn-deliv-run');
+        if (runBtn) runBtn.onclick = () => { closeModal(); executeTaskWithAI(task.id); };
+
+        const copyBtn = modalCard.querySelector('#btn-deliv-copy');
+        if (copyBtn) copyBtn.onclick = async () => {
+          try {
+            await navigator.clipboard.writeText(task.output || '');
+            copyBtn.textContent = '✅ Copied!';
+            setTimeout(() => { copyBtn.textContent = '📋 Copy All'; }, 1500);
+          } catch { toast('Copy failed', 'warn'); }
+        };
+
+        const dlBtn = modalCard.querySelector('#btn-deliv-dl');
+        if (dlBtn) dlBtn.onclick = () => {
+          const slug = task.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '').slice(0, 42) || 'deliverable';
+          downloadMarkdownFile(`${slug}.md`, `# ${task.title}\n\n${task.output || ''}\n`);
+          toast(`Downloaded ${slug}.md`, 'success');
+        };
+
+        const appBtn = modalCard.querySelector('#btn-deliv-approve');
+        if (appBtn) appBtn.onclick = () => {
+          task.status = 'done';
+          const linked = state.approvals.find(a => a.taskId === task.id);
+          if (linked) linked.status = 'approved';
+          emp.activity = 'resting';
+          emp.headline = 'Task approved & completed!';
+          logActivity(emp.id, `CEO approved deliverable: "${task.title.slice(0, 42)}"`);
+          saveState(); syncAllEmployeeMeshes(); closeModal(); renderAll();
+          toast('Marked Approved & Completed!', 'success');
+        };
+
+        const revForm = modalCard.querySelector('#m-revise-form');
+        if (revForm) {
+          if (focusRevision) setTimeout(() => revForm.querySelector('textarea')?.focus(), 80);
+          revForm.onsubmit = (e) => {
+            e.preventDefault();
+            const fb = new FormData(revForm).get('feedback').trim();
+            if (!fb) { toast('Write revision feedback first', 'warn'); return; }
+            closeModal();
+            executeTaskWithAI(task.id, fb);
+          };
+        }
+      }
+
+      async function runAllPendingTasks() {
+        if (isRunningBatch) return;
+        const queue = state.tasks.filter(t => (t.status === 'todo' || t.status === 'in_progress') && !t.output);
+        if (!queue.length) {
+          toast('All open tasks already have outputs! Add a new task or distribute a goal.', 'info');
+          return;
+        }
+        isRunningBatch = true;
+        const btn = document.getElementById('btn-run-all-tasks');
+        let okCount = 0;
+        for (let i = 0; i < queue.length; i++) {
+          if (btn) btn.textContent = `⏳ Running ${i + 1}/${queue.length}...`;
+          const ok = await executeTaskWithAI(queue[i].id);
+          if (!ok) break; // stop immediately if missing key or provider error
+          okCount++;
+        }
+        isRunningBatch = false;
+        if (btn) btn.textContent = '▶ Run All Assigned Tasks';
+        if (okCount > 0) {
+          toast(`Completed ${okCount}/${queue.length} real AI deliverable(s)! Check Approvals or Tasks.`, 'success');
+        }
+      }
+
+      function localFallbackDistribute(g) {
         const subtasks = [
           `Break down milestones & track Google Drive for: ${g}`,
           `Draft research/technical analysis for: ${g}`,
           `Implement web/hardware integration & verify checks for: ${g}`,
           `Prepare slides, LinkedIn post & portfolio update for: ${g}`
         ];
-        // Tailor better when goal mentions specific keywords
         if (/ieee|paper|soh|solar/i.test(g)) {
           subtasks.splice(0, subtasks.length,
             `Finalize methodology & dataset plots for: ${g}`,
@@ -2007,8 +2633,6 @@
             `Track submission dates & reminders in Google Drive`
           );
         }
-
-        const created = [];
         subtasks.forEach(st => {
           const emp = matchBestEmployee(st);
           const model = chooseBestModel(st, emp.model);
@@ -2019,11 +2643,62 @@
           });
           emp.activity = 'typing';
           emp.headline = st.slice(0, 28);
-          created.push(`${shortName(emp.name)} (${getModel(model).short})`);
-          logActivity(emp.id, `Auto-assigned via ${getModel(model).short}: "${st.slice(0, 44)}"`);
+          logActivity(emp.id, `Local Planner assigned via ${getModel(model).short}: "${st.slice(0, 44)}"`);
         });
         saveState(); syncAllEmployeeMeshes(); renderAll();
-        toast(`Distributed ${created.length} tasks to ${created.length} AI staff!`, 'success');
+        toast(`Local Planner distributed ${subtasks.length} tasks (add API key for AI Planner)`, 'info');
+      }
+
+      async function autoDistributeGoal(goalText) {
+        const g = goalText.trim();
+        if (!g) return;
+        const submitBtn = document.getElementById('btn-distribute-submit');
+        if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = '⏳ AI Planning...'; }
+
+        try {
+          const resp = await fetch('/api/distribute', {
+            method: 'POST',
+            headers: getAiHeaders(),
+            body: JSON.stringify({
+              goal: g,
+              autoRoute: Boolean(state.autoRoute),
+              employees: state.employees.map(e => ({
+                id: e.id, name: e.name, role: e.role, zone: e.zone, model: e.model,
+                skills: e.skills || e.profiles || []
+              }))
+            })
+          });
+          const data = await resp.json().catch(() => ({}));
+          if (!resp.ok || !Array.isArray(data.subtasks) || !data.subtasks.length) {
+            localFallbackDistribute(g);
+            return;
+          }
+          data.subtasks.forEach(st => {
+            const emp = getEmp(st.employeeId);
+            const mdl = AI_MODELS[st.model] ? st.model : emp.model;
+            state.tasks.unshift({
+              id: uid('t'),
+              title: st.title,
+              employeeId: emp.id,
+              zone: emp.zone,
+              model: mdl,
+              priority: st.priority || 'medium',
+              status: 'in_progress',
+              project: st.project || g.slice(0, 26),
+              estTokens: Number(st.estTokens) || 8,
+              rationale: st.rationale || ''
+            });
+            emp.activity = 'typing';
+            emp.headline = st.title.slice(0, 28);
+            logActivity(emp.id, `AI Planner (${data.modelUsed}) assigned: "${st.title.slice(0, 44)}"`);
+          });
+          saveState(); syncAllEmployeeMeshes(); renderAll();
+          toast(`AI Planner distributed ${data.subtasks.length} smart tasks (${data.modelUsed})!`, 'success');
+        } catch {
+          localFallbackDistribute(g);
+        } finally {
+          if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = '⚡ Auto-Distribute Work'; }
+        }
       }
 
       // ================= AUTO-LIFE SIMULATION =================
@@ -2213,15 +2888,30 @@
           <div class="space-y-1.5">
             <div class="text-xs font-bold">Assigned Tasks (${empTasks.length})</div>
             <div class="space-y-1.5">
-              ${empTasks.map(t => `
-                <div class="p-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white/60 dark:bg-slate-900/60 flex items-center justify-between gap-2 text-xs">
-                  <span class="truncate">${esc(t.title)}</span>
-                  <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-800 shrink-0">${esc(t.status.replace('_', ' '))}</span>
-                </div>
-              `).join('') || `<div class="text-xs text-slate-500 italic">No tasks assigned.</div>`}
+              ${empTasks.map(t => {
+                const running = executingTaskIds.has(t.id);
+                const hasOut = Boolean(t.output && String(t.output).trim());
+                return `
+                  <div class="p-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white/60 dark:bg-slate-900/60 space-y-1.5 text-xs">
+                    <div class="flex items-start justify-between gap-2">
+                      <span class="leading-snug font-medium">${esc(t.title)}</span>
+                      <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-800 shrink-0">${esc(t.status.replace('_', ' '))}</span>
+                    </div>
+                    <div class="flex items-center justify-end gap-1">
+                      ${hasOut ? `<button data-side-view="${esc(t.id)}" class="px-2 py-0.5 rounded-lg text-[10px] font-semibold bg-sky-500/20 text-sky-700 dark:text-sky-300 border border-sky-500/30 cursor-pointer">📄 View</button>` : ''}
+                      <button data-side-run="${esc(t.id)}" ${running ? 'disabled' : ''} class="px-2 py-0.5 rounded-lg text-[10px] font-semibold bg-emerald-600 hover:bg-emerald-500 text-white cursor-pointer">${running ? '<span class="ai-spin">⏳</span>' : '▶ Run'}</button>
+                    </div>
+                  </div>
+                `;
+              }).join('') || `<div class="text-xs text-slate-500 italic">No tasks assigned.</div>`}
             </div>
           </div>
         `;
+        detail.querySelectorAll('[data-side-view]').forEach(b => b.onclick = () => {
+          const t = state.tasks.find(x => x.id === b.dataset.sideView);
+          if (t) openDeliverableModal(t);
+        });
+        detail.querySelectorAll('[data-side-run]').forEach(b => b.onclick = () => executeTaskWithAI(b.dataset.sideRun));
         detail.querySelector('[data-act="chat"]').onclick = () => { state.sideTab = 'chat'; renderSidebar(); };
         detail.querySelector('[data-act="task"]').onclick = () => openTaskModal(emp.id);
         detail.querySelector('[data-act="edit"]').onclick = () => openEmployeeModal(emp);
@@ -2258,17 +2948,57 @@
 
         const msgs = state.chats[emp.id] || [];
         const chatBox = document.getElementById('chat-messages');
-        chatBox.innerHTML = msgs.map(m => `
+        chatBox.innerHTML = msgs.map((m, idx) => `
           <div class="flex ${m.from === 'user' ? 'justify-end' : 'justify-start'}">
-            <div class="max-w-[88%] px-3 py-2 rounded-2xl text-xs leading-relaxed ${m.from === 'user' ? 'bg-emerald-600 text-white rounded-br-sm' : 'bg-slate-200/80 dark:bg-slate-800 rounded-bl-sm'}">
-              <div>${esc(m.text)}</div>
-              <div class="mt-1 text-[9.5px] opacity-65 text-right">${esc(m.time || '')}</div>
+            <div class="max-w-[92%] px-3 py-2 rounded-2xl text-xs leading-relaxed ${m.from === 'user' ? 'bg-emerald-600 text-white rounded-br-sm' : (m.needsKey ? 'bg-amber-500/15 border border-amber-500/35 text-amber-800 dark:text-amber-200 rounded-bl-sm' : 'bg-slate-200/85 dark:bg-slate-800/95 rounded-bl-sm')}">
+              ${m.pending
+                ? `<div class="flex items-center gap-2 text-slate-500 dark:text-slate-300"><span class="ai-spin">⏳</span><span>Thinking with ${esc(getModel(emp.model).short)}...</span></div>`
+                : (m.from === 'user' ? `<div>${esc(m.text)}</div>` : renderMarkdown(m.text))}
+              ${m.needsKey ? `<button type="button" data-open-ai-setup class="mt-2 px-2.5 py-1 rounded-lg text-[10.5px] font-bold bg-amber-600 hover:bg-amber-500 text-white cursor-pointer">⚡ Open AI Settings</button>` : ''}
+              <div class="mt-1.5 flex items-center justify-between gap-2 text-[9.5px] opacity-70">
+                <div class="flex items-center gap-1.5 min-w-0 truncate">
+                  ${m.modelUsed ? `<span class="font-mono text-sky-600 dark:text-sky-400 truncate">${esc(m.modelUsed)}${m.tokensUsed ? ` • ${m.tokensUsed} tok` : ''}</span>` : '<span></span>'}
+                  ${m.from === 'agent' && !m.pending && !m.needsKey && m.modelUsed ? `<button type="button" data-save-msg="${idx}" class="px-1.5 py-0.5 rounded bg-slate-300/70 dark:bg-slate-700/80 hover:opacity-100 text-[9.5px] font-semibold cursor-pointer shrink-0">+ Task</button>` : ''}
+                </div>
+                <span class="shrink-0">${esc(m.time || '')}</span>
+              </div>
             </div>
           </div>
         `).join('');
+        bindMarkdownCopyButtons(chatBox);
+        chatBox.querySelectorAll('[data-open-ai-setup]').forEach(b => b.onclick = openAiSetupModal);
+        chatBox.querySelectorAll('[data-save-msg]').forEach(b => b.onclick = () => {
+          const msg = msgs[Number(b.dataset.saveMsg)];
+          if (!msg) return;
+          const firstLine = msg.text.replace(/[#*`>]/g, '').split(/\n+/).find(s => s.trim()) || 'Follow-up from chat';
+          const newTask = {
+            id: uid('t'),
+            title: firstLine.trim().slice(0, 72),
+            employeeId: emp.id,
+            zone: emp.zone,
+            model: emp.model || 'auto',
+            priority: 'medium',
+            status: 'review',
+            project: emp.skills?.[0] || 'Chat Output',
+            output: msg.text,
+            outputSummary: firstLine.trim().slice(0, 180),
+            modelUsed: msg.modelUsed || getModel(emp.model).short,
+            actualTokens: msg.tokensUsed || 0,
+            completedAt: msg.time || nowTime()
+          };
+          state.tasks.unshift(newTask);
+          saveState(); renderAll();
+          toast('Saved AI reply to Tasks as deliverable!', 'success');
+        });
         chatBox.scrollTop = chatBox.scrollHeight;
 
-        const qPrompts = ['Status report dao', 'New task: update profile', 'Take a coffee break ☕'];
+        const qPrompts = emp.zone === 'research'
+          ? ['Outline IEEE methodology', 'Compare TinyML SoH models', 'Take a coffee break ☕']
+          : emp.zone === 'academic'
+            ? ['Draft TU Munich cold email', 'Give me 3 EEE viva Q&As', 'Take a coffee break ☕']
+            : emp.zone === 'tech'
+              ? ['ESP32 INA219 Arduino snippet', 'Review SHAMS AI API plan', 'Take a coffee break ☕']
+              : ['Give me today\'s priority plan', 'Draft LinkedIn launch post', 'Take a coffee break ☕'];
         const qp = document.getElementById('chat-quick-prompts');
         qp.innerHTML = qPrompts.map(q => `<button type="button" data-qp="${esc(q)}" class="px-2.5 py-1 rounded-full text-[11px] bg-slate-200/70 dark:bg-slate-800 hover:opacity-80 whitespace-nowrap cursor-pointer shrink-0">${esc(q)}</button>`).join('');
         qp.querySelectorAll('[data-qp]').forEach(b => b.onclick = () => sendChat(emp.id, b.dataset.qp));
@@ -2283,15 +3013,20 @@
           <div class="space-y-2">
             ${state.tasks.map(t => {
               const owner = getEmp(t.employeeId);
+              const running = executingTaskIds.has(t.id);
+              const hasOut = Boolean(t.output && String(t.output).trim());
               return `
                 <div class="p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white/60 dark:bg-slate-900/60 space-y-1.5">
                   <div class="flex items-start justify-between gap-2">
                     <span class="text-xs font-semibold leading-snug">${esc(t.title)}</span>
                     <button data-scycle="${esc(t.id)}" class="px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-800 text-[10px] font-semibold shrink-0 cursor-pointer">${esc(t.status.replace('_',' '))}</button>
                   </div>
-                  <div class="flex items-center justify-between text-[11px] text-slate-500">
-                    <span style="color:${owner.color}" class="font-semibold">${esc(shortName(owner.name))}</span>
-                    <span>${esc(getModel(t.model).short)}</span>
+                  <div class="flex items-center justify-between gap-2 text-[11px] text-slate-500">
+                    <span style="color:${owner.color}" class="font-semibold truncate">${esc(shortName(owner.name))}</span>
+                    <div class="flex items-center gap-1 shrink-0">
+                      ${hasOut ? `<button data-qview="${esc(t.id)}" class="px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-700 dark:text-sky-300 text-[10px] font-semibold cursor-pointer">📄</button>` : ''}
+                      <button data-qrun="${esc(t.id)}" ${running ? 'disabled' : ''} class="px-1.5 py-0.5 rounded bg-emerald-600 text-white text-[10px] font-semibold cursor-pointer">${running ? '<span class="ai-spin">⏳</span>' : '▶ Run'}</button>
+                    </div>
                   </div>
                 </div>
               `;
@@ -2300,34 +3035,98 @@
         `;
         tPanel.querySelector('#side-add-task').onclick = () => openTaskModal(emp.id);
         tPanel.querySelectorAll('[data-scycle]').forEach(b => b.onclick = () => cycleTaskStatus(b.dataset.scycle));
+        tPanel.querySelectorAll('[data-qview]').forEach(b => b.onclick = () => {
+          const t = state.tasks.find(x => x.id === b.dataset.qview);
+          if (t) openDeliverableModal(t);
+        });
+        tPanel.querySelectorAll('[data-qrun]').forEach(b => b.onclick = () => executeTaskWithAI(b.dataset.qrun));
       }
 
-      function sendChat(empId, text) {
-        if (!text.trim()) return;
+      async function sendChat(empId, text) {
+        const msg = String(text || '').trim();
+        if (!msg) return;
         const emp = getEmp(empId);
         if (!state.chats[empId]) state.chats[empId] = [];
-        state.chats[empId].push({ from: 'user', text: text.trim(), time: nowTime() });
 
-        const lower = text.toLowerCase();
-        let reply = `Ji Muhib! Ami (${shortName(emp.name)} • ${getModel(emp.model).short}) bujhechi — kajta track korchi.`;
-        if (lower.includes('coffee')) {
+        const lower = msg.toLowerCase();
+        // Pure physical 3D office break commands (handled instantly locally)
+        if (/^(take a )?coffee( break)?\b|coffee bar|cha khao/.test(lower)) {
+          state.chats[empId].push({ from: 'user', text: msg, time: nowTime() });
           emp.activity = 'coffee'; emp.headline = 'Coffee break at bar ☕';
-          reply = `Sure Muhib! Coffee Bar-e jacchi ☕ — 5 minute por desk-e firbo.`;
-        } else if (lower.includes('rest') || lower.includes('chill')) {
+          state.chats[empId].push({ from: 'agent', text: `Sure Muhib! Coffee Bar-e jacchi ☕ — dorkar hole abar dakio.`, time: nowTime() });
+          saveState(); syncAllEmployeeMeshes(); renderAll();
+          return;
+        }
+        if (/^(take a )?(rest|break|chill)\b|rest nao/.test(lower)) {
+          state.chats[empId].push({ from: 'user', text: msg, time: nowTime() });
           emp.activity = 'resting'; emp.headline = 'Relaxing in lounge 🛋️';
-          reply = `Thanks! Lounge armchair-e ektu rest nicchi 🛋️.`;
-        } else if (lower.includes('task') || lower.includes('koro') || lower.includes('update') || lower.includes('draft') || lower.includes('fix')) {
-          const mdl = chooseBestModel(text, emp.model);
-          state.tasks.unshift({
-            id: uid('t'), title: text.slice(0, 68), employeeId: emp.id, zone: emp.zone,
-            model: mdl, priority: 'high', status: 'in_progress', project: emp.skills?.[0] || 'Office Task', estTokens: +(5 + Math.random() * 10).toFixed(1)
-          });
-          emp.activity = 'typing'; emp.headline = text.slice(0, 28);
-          logActivity(emp.id, `Accepted task via ${getModel(mdl).short}: "${text.slice(0, 44)}"`);
-          reply = `Task board-e add kore ${getModel(mdl).short} diye desk-e boshe kaj shuru korchi 💻.`;
+          state.chats[empId].push({ from: 'agent', text: `Thanks! Lounge armchair-e ektu rest nicchi 🛋️.`, time: nowTime() });
+          saveState(); syncAllEmployeeMeshes(); renderAll();
+          return;
         }
 
-        state.chats[empId].push({ from: 'agent', text: reply, time: nowTime() });
+        const historySnapshot = state.chats[empId].filter(m => !m.pending && !m.needsKey).slice(-12);
+        state.chats[empId].push({ from: 'user', text: msg, time: nowTime() });
+        const pendingMsg = { from: 'agent', text: '', pending: true, time: nowTime() };
+        state.chats[empId].push(pendingMsg);
+        emp.activity = 'thinking';
+        emp.headline = `Thinking: ${msg.slice(0, 22)}`;
+        saveState(); syncAllEmployeeMeshes(); renderAll();
+
+        try {
+          const openTasks = state.tasks.filter(t => t.employeeId === emp.id && t.status !== 'done').slice(0, 6);
+          const resp = await fetch('/api/chat', {
+            method: 'POST',
+            headers: getAiHeaders(),
+            body: JSON.stringify({
+              employee: emp,
+              history: historySnapshot,
+              message: msg,
+              modelId: emp.model || 'auto',
+              tasksContext: openTasks.map(t => ({ status: t.status, title: t.title }))
+            })
+          });
+          const data = await resp.json().catch(() => ({}));
+          const idx = state.chats[empId].indexOf(pendingMsg);
+          if (!resp.ok) {
+            const errObj = {
+              from: 'agent',
+              text: data.needsKey
+                ? `Real AI chat activate korte **AI Settings** e ekta API key (e.g., free Gemini API key) add koro!`
+                : `Oops! AI error: ${data.error || `HTTP ${resp.status}`}`,
+              needsKey: Boolean(data.needsKey),
+              time: nowTime()
+            };
+            if (idx >= 0) state.chats[empId][idx] = errObj;
+            else state.chats[empId].push(errObj);
+            emp.activity = 'typing';
+            emp.headline = 'Waiting for AI key';
+          } else {
+            const replyObj = {
+              from: 'agent',
+              text: data.reply || '(Empty response)',
+              modelUsed: data.modelUsed || getModel(emp.model).short,
+              provider: data.provider || '',
+              tokensUsed: data.tokensUsed || 0,
+              time: nowTime()
+            };
+            if (idx >= 0) state.chats[empId][idx] = replyObj;
+            else state.chats[empId].push(replyObj);
+            emp.activity = 'typing';
+            emp.headline = msg.slice(0, 28);
+            logActivity(emp.id, `Replied via ${replyObj.modelUsed} (${replyObj.tokensUsed} tok)`);
+          }
+        } catch (err) {
+          const idx = state.chats[empId].indexOf(pendingMsg);
+          const errObj = {
+            from: 'agent',
+            text: `Network error calling \`/api/chat\`: ${err.message}. Live Vercel URL-e open koro or API key check koro.`,
+            needsKey: true,
+            time: nowTime()
+          };
+          if (idx >= 0) state.chats[empId][idx] = errObj;
+          emp.activity = 'typing';
+        }
         saveState(); syncAllEmployeeMeshes(); renderAll();
       }
 
@@ -2599,19 +3398,28 @@
                 ${items.map(t => {
                   const owner = getEmp(t.employeeId);
                   const mdl = getModel(t.model);
+                  const running = executingTaskIds.has(t.id);
+                  const hasOut = Boolean(t.output && String(t.output).trim());
                   return `
-                    <div class="p-3 rounded-xl border border-zinc-800 bg-zinc-900/80 space-y-2">
+                    <div class="p-3 rounded-xl border ${running ? 'border-sky-500/60 bg-sky-950/25' : 'border-zinc-800 bg-zinc-900/80'} space-y-2">
                       <div class="flex items-start justify-between gap-2">
                         <div class="text-xs font-semibold text-zinc-100 leading-snug">${esc(t.title)}</div>
                         <button data-del-task="${esc(t.id)}" class="text-zinc-500 hover:text-rose-400 text-xs cursor-pointer">✕</button>
                       </div>
+                      ${t.rationale ? `<div class="text-[10.5px] text-zinc-400 italic leading-snug">💡 ${esc(t.rationale)}</div>` : ''}
                       <div class="flex items-center justify-between text-[10.5px]">
-                        <span class="px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-300">${esc(t.project || 'General')}</span>
-                        <span class="font-semibold" style="color:${mdl.color}">${esc(mdl.short)}</span>
+                        <span class="px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-300 truncate max-w-[130px]">${esc(t.project || 'General')}</span>
+                        <span class="font-semibold shrink-0" style="color:${mdl.color}">${esc(t.modelUsed || mdl.short)}</span>
                       </div>
-                      <div class="flex items-center justify-between pt-1.5 border-t border-zinc-800 text-[11px]">
-                        <span class="font-semibold" style="color:${owner.color}">${esc(shortName(owner.name))}</span>
-                        <button data-cycle-task="${esc(t.id)}" class="px-2 py-0.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 cursor-pointer font-semibold">Move →</button>
+                      <div class="flex flex-wrap items-center justify-between gap-1.5 pt-1.5 border-t border-zinc-800 text-[11px]">
+                        <span class="font-semibold truncate" style="color:${owner.color}">${esc(shortName(owner.name))}</span>
+                        <div class="flex items-center gap-1">
+                          ${hasOut ? `<button data-view-task="${esc(t.id)}" class="px-2 py-0.5 rounded-lg bg-sky-600/20 hover:bg-sky-600/30 border border-sky-500/35 text-sky-300 cursor-pointer font-semibold">📄 Output</button>` : ''}
+                          <button data-run-task="${esc(t.id)}" ${running ? 'disabled' : ''} class="px-2 py-0.5 rounded-lg ${running ? 'bg-sky-600/40 text-sky-200' : 'bg-emerald-600 hover:bg-emerald-500 text-white'} cursor-pointer font-semibold">
+                            ${running ? '<span class="ai-spin">⏳</span> Run...' : (hasOut ? '🔄' : '▶ Run')}
+                          </button>
+                          <button data-cycle-task="${esc(t.id)}" class="px-2 py-0.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 cursor-pointer font-semibold">→</button>
+                        </div>
                       </div>
                     </div>
                   `;
@@ -2620,6 +3428,11 @@
             </div>
           `;
         }).join('');
+        board.querySelectorAll('[data-view-task]').forEach(b => b.onclick = () => {
+          const t = state.tasks.find(x => x.id === b.dataset.viewTask);
+          if (t) openDeliverableModal(t);
+        });
+        board.querySelectorAll('[data-run-task]').forEach(b => b.onclick = () => executeTaskWithAI(b.dataset.runTask));
         board.querySelectorAll('[data-cycle-task]').forEach(b => b.onclick = () => cycleTaskStatus(b.dataset.cycleTask));
         board.querySelectorAll('[data-del-task]').forEach(b => b.onclick = () => {
           state.tasks = state.tasks.filter(t => t.id !== b.dataset.delTask);
@@ -2633,20 +3446,24 @@
         const root = document.getElementById('approvals-list');
         root.innerHTML = state.approvals.map(a => {
           const emp = getEmp(a.employeeId);
+          const linkedTask = a.taskId ? state.tasks.find(t => t.id === a.taskId) : null;
           return `
             <div class="studio-modal rounded-2xl p-4 space-y-3">
               <div class="flex items-start justify-between gap-2">
-                <div class="flex items-center gap-2.5">
+                <div class="flex items-center gap-2.5 min-w-0">
                   <div class="w-9 h-9 rounded-xl flex items-center justify-center text-white text-xs font-bold shrink-0" style="background:${emp.color}">${esc(initialChar(emp.name))}</div>
-                  <div>
-                    <div class="font-bold text-sm text-white">${esc(a.title)}</div>
-                    <div class="text-xs text-zinc-400">${esc(emp.name)} • ${esc(a.channel)} • ${esc(a.time)}</div>
+                  <div class="min-w-0">
+                    <div class="font-bold text-sm text-white truncate">${esc(a.title)}</div>
+                    <div class="text-xs text-zinc-400 truncate">${esc(emp.name)} • ${esc(a.channel)} • ${esc(a.time)}</div>
                   </div>
                 </div>
-                <span class="px-2 py-0.5 rounded-full text-[11px] font-bold uppercase ${a.status === 'approved' ? 'bg-emerald-500/20 text-emerald-400' : a.status === 'changes' ? 'bg-rose-500/20 text-rose-400' : 'bg-amber-500/20 text-amber-400'}">${esc(a.status)}</span>
+                <span class="px-2 py-0.5 rounded-full text-[11px] font-bold uppercase shrink-0 ${a.status === 'approved' ? 'bg-emerald-500/20 text-emerald-400' : a.status === 'changes' ? 'bg-rose-500/20 text-rose-400' : 'bg-amber-500/20 text-amber-400'}">${esc(a.status)}</span>
               </div>
               <p class="text-xs text-zinc-300 leading-relaxed">${esc(a.summary)}</p>
-              <div class="flex gap-2">
+              <div class="flex flex-wrap gap-2">
+                ${linkedTask && linkedTask.output ? `
+                  <button data-view-deliv="${esc(linkedTask.id)}" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-sky-600/20 hover:bg-sky-600/30 text-sky-300 border border-sky-500/35 cursor-pointer">📄 View Deliverable</button>
+                ` : ''}
                 ${a.status === 'pending' ? `
                   <button data-app="approved" data-id="${esc(a.id)}" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white cursor-pointer">Approve</button>
                   <button data-app="changes" data-id="${esc(a.id)}" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-amber-600 hover:bg-amber-500 text-white cursor-pointer">Request Changes</button>
@@ -2657,12 +3474,32 @@
             </div>
           `;
         }).join('');
+        root.querySelectorAll('[data-view-deliv]').forEach(b => b.onclick = () => {
+          const t = state.tasks.find(x => x.id === b.dataset.viewDeliv);
+          if (t) openDeliverableModal(t);
+        });
         root.querySelectorAll('[data-app]').forEach(b => b.onclick = () => {
           const a = state.approvals.find(x => x.id === b.dataset.id); if (!a) return;
-          a.status = b.dataset.app;
+          const next = b.dataset.app;
+          const linkedTask = a.taskId ? state.tasks.find(t => t.id === a.taskId) : null;
+          if (next === 'changes' && linkedTask && linkedTask.output) {
+            a.status = 'changes';
+            saveState(); renderAll();
+            openDeliverableModal(linkedTask, true);
+            return;
+          }
+          a.status = next;
           const emp = getEmp(a.employeeId);
-          if (a.status === 'approved') { emp.activity = 'resting'; logActivity(emp.id, `CEO approved: ${a.title}`); }
-          if (a.status === 'changes') { emp.activity = 'typing'; logActivity(emp.id, `CEO requested changes: ${a.title}`); }
+          if (a.status === 'approved') {
+            emp.activity = 'resting';
+            if (linkedTask) linkedTask.status = 'done';
+            logActivity(emp.id, `CEO approved: ${a.title}`);
+          }
+          if (a.status === 'changes') {
+            emp.activity = 'typing';
+            if (linkedTask) linkedTask.status = 'in_progress';
+            logActivity(emp.id, `CEO requested changes: ${a.title}`);
+          }
           saveState(); syncAllEmployeeMeshes(); renderAll(); toast(`Approval marked as ${a.status}`, 'success');
         });
       }
@@ -2924,6 +3761,10 @@
                 </select>
               </div>
             </div>
+            <label class="flex items-center gap-2 text-xs text-zinc-200 bg-zinc-900/70 border border-zinc-800 px-3 py-2 rounded-xl cursor-pointer">
+              <input name="runNow" type="checkbox" ${aiStatus.ready || hasAnyLocalKey() ? 'checked' : ''} class="accent-emerald-500"/>
+              <span>▶ Run with AI immediately after assigning</span>
+            </label>
             <div class="flex justify-end gap-2 pt-2">
               <button type="button" data-close class="px-3 py-2 rounded-xl text-xs bg-zinc-800 text-zinc-300 cursor-pointer">Cancel</button>
               <button type="submit" class="px-4 py-2 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white cursor-pointer">Assign &amp; Start</button>
@@ -2936,14 +3777,20 @@
           const emp = getEmp(fd.get('employeeId'));
           const title = fd.get('title').trim();
           const model = fd.get('model') || emp.model;
-          state.tasks.unshift({
+          const runNow = fd.get('runNow') === 'on';
+          const newTask = {
             id: uid('t'), title, employeeId: emp.id, zone: emp.zone, model,
             priority: fd.get('priority'), status: 'in_progress', project: fd.get('project').trim() || 'General', estTokens: +(5 + Math.random() * 12).toFixed(1)
-          });
+          };
+          state.tasks.unshift(newTask);
           emp.activity = 'typing'; emp.headline = title.slice(0, 28);
           logActivity(emp.id, `Assigned (${getModel(model).short}): "${title}"`);
           saveState(); syncAllEmployeeMeshes(); closeModal(); renderAll();
-          toast(`${shortName(emp.name)} is walking to desk 💻`, 'success');
+          if (runNow) {
+            executeTaskWithAI(newTask.id);
+          } else {
+            toast(`${shortName(emp.name)} is walking to desk 💻`, 'success');
+          }
         };
       }
 
@@ -2992,13 +3839,16 @@
       }
 
       function openSettingsModal() {
+        const delivCount = state.tasks.filter(t => t.output && String(t.output).trim()).length;
         openModal(`
           <div class="flex items-center justify-between border-b border-zinc-800 pb-3">
             <h3 class="font-bold text-base text-white">MUHIB CREATIONS™ Studio Backup</h3>
             <button data-close class="w-8 h-8 rounded-lg bg-zinc-800 text-zinc-300 cursor-pointer">✕</button>
           </div>
-          <p class="text-xs text-zinc-400">All hired/fired staff, AI model settings, tasks, approvals, projects, and chats persist automatically in <code>localStorage</code>.</p>
+          <p class="text-xs text-zinc-400">All hired/fired staff, AI model settings, tasks, approvals, projects, and chats persist automatically in <code>localStorage</code>. Browser API keys are stored separately and <strong>never</strong> exported in JSON backups.</p>
           <div class="space-y-2">
+            <button id="btn-open-ai-from-settings" class="w-full px-3.5 py-2.5 rounded-xl text-xs font-semibold bg-emerald-600/20 border border-emerald-500/35 hover:bg-emerald-600/30 text-left text-emerald-300 cursor-pointer">⚡ AI Engine &amp; API Keys</button>
+            <button id="btn-export-md" class="w-full px-3.5 py-2.5 rounded-xl text-xs font-semibold bg-sky-600/20 border border-sky-500/35 hover:bg-sky-600/30 text-left text-sky-300 cursor-pointer">📄 Export All Deliverables (.md) <span class="opacity-75">(${delivCount})</span></button>
             <button id="btn-export" class="w-full px-3.5 py-2.5 rounded-xl text-xs font-semibold bg-zinc-800 hover:bg-zinc-700 text-left text-zinc-100 cursor-pointer">Export Studio Backup (JSON)</button>
             <label class="block w-full px-3.5 py-2.5 rounded-xl text-xs font-semibold bg-zinc-800 hover:bg-zinc-700 text-zinc-100 cursor-pointer">
               Import Studio Backup (JSON)
@@ -3007,6 +3857,8 @@
             <button id="btn-reset" class="w-full px-3.5 py-2.5 rounded-xl text-xs font-semibold text-rose-400 border border-rose-500/30 hover:bg-rose-500/10 text-left cursor-pointer">Reset to Default 8-Employee 3D Studio</button>
           </div>
         `);
+        modalCard.querySelector('#btn-open-ai-from-settings').onclick = () => { closeModal(); openAiSetupModal(); };
+        modalCard.querySelector('#btn-export-md').onclick = exportAllDeliverables;
         modalCard.querySelector('#btn-export').onclick = () => {
           const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
           const url = URL.createObjectURL(blob);
@@ -3044,6 +3896,8 @@
       }
 
       // ================= EVENT BINDINGS =================
+      document.getElementById('btn-ai-setup').onclick = openAiSetupModal;
+      document.getElementById('btn-run-all-tasks').onclick = runAllPendingTasks;
       document.getElementById('btn-theme').onclick = () => { state.darkMode = !state.darkMode; saveState(); applyLightingTheme(); };
       document.getElementById('btn-autolife').onclick = () => {
         state.autoLife = !state.autoLife; saveState(); renderHeaderStats();
@@ -3086,8 +3940,9 @@
       document.getElementById('distribute-form').onsubmit = (e) => {
         e.preventDefault();
         const inp = document.getElementById('distribute-input');
-        autoDistributeGoal(inp.value);
+        const val = inp.value;
         inp.value = '';
+        autoDistributeGoal(val);
       };
       document.querySelectorAll('[data-goal]').forEach(b => b.onclick = () => autoDistributeGoal(b.dataset.goal));
 
@@ -3098,13 +3953,15 @@
       document.getElementById('chat-form').onsubmit = (e) => {
         e.preventDefault();
         const inp = document.getElementById('chat-input');
-        sendChat(state.selectedEmployeeId, inp.value);
+        const val = inp.value;
         inp.value = '';
+        sendChat(state.selectedEmployeeId, val);
       };
 
       window.addEventListener('DOMContentLoaded', () => {
         initThree();
         renderAll();
+        checkAiStatus();
       });
     })();
   </script>
