@@ -9,7 +9,7 @@ module.exports = async function handler(req, res) {
   try {
     const body = readJsonBody(req);
     const { goal = '', employees = [], autoRoute = true } = body;
-    const cleanGoal = String(goal || '').trim();
+    const cleanGoal = String(goal || '').trim().slice(0, 500);
     if (!cleanGoal) {
       return res.status(400).json({ error: 'Goal is required.' });
     }
@@ -17,7 +17,7 @@ module.exports = async function handler(req, res) {
       return res.status(400).json({ error: 'Employee roster is required.' });
     }
 
-    const rosterText = employees.map(e =>
+    const rosterText = employees.slice(0, 30).map(e =>
       `- id="${e.id}" | name="${e.name}" | role="${e.role}" | zone="${e.zone}" | defaultModel="${e.model || 'auto'}" | skills=[${(e.skills || []).join(', ')}]`
     ).join('\n');
 
@@ -57,7 +57,9 @@ Return ONLY valid JSON with this exact shape (no markdown fences):
       parsed = JSON.parse(cleaned);
     } catch {
       const match = result.text.match(/\{[\s\S]*\}/);
-      if (match) parsed = JSON.parse(match[0]);
+      if (match) {
+        try { parsed = JSON.parse(match[0]); } catch {}
+      }
     }
 
     const validIds = new Set(employees.map(e => e.id));

@@ -18,8 +18,9 @@ module.exports = async function handler(req, res) {
 You are executing a REAL assigned work task for Muhib. Produce a **complete, polished, copy-paste-ready Markdown deliverable** (code, draft email, IEEE prose, study notes, checklist, or structured plan). Start with a brief 1–2 line summary, then the full usable output with clear headings and code blocks where applicable.`;
 
     let prompt = `Task: ${task.title}\nProject/Profile: ${task.project || 'General'}\nPriority: ${task.priority || 'medium'}\n`;
+    if (task.notes) prompt += `Additional Instructions / Context: ${String(task.notes).slice(0, 2000)}\n`;
     if (revisionFeedback && previousOutput) {
-      prompt += `\nPrevious Deliverable:\n---\n${previousOutput.slice(0, 6000)}\n---\n\nCEO Revision Request:\n${revisionFeedback}\n\nPlease produce the improved final deliverable addressing every revision note.`;
+      prompt += `\nPrevious Deliverable:\n---\n${String(previousOutput).slice(0, 10000)}\n---\n\nCEO Audit / Revision Request:\n${String(revisionFeedback).slice(0, 3000)}\n\nPlease produce the improved final deliverable addressing every single point cleanly.`;
     } else {
       prompt += `\nProduce the full, ready-to-use deliverable now.`;
     }
@@ -29,9 +30,13 @@ You are executing a REAL assigned work task for Muhib. Produce a **complete, pol
       modelId: modelId || task.model || employee?.model || 'auto',
       systemPrompt,
       messages: [{ role: 'user', content: prompt }],
-      temperature: 0.55,
+      temperature: 0.5,
       maxTokens: 3200
     });
+
+    if (!result.text || !result.text.trim()) {
+      throw new Error('AI returned an empty deliverable. Please retry.');
+    }
 
     const summary = result.text.replace(/[#*`>]/g, '').split(/\n+/).map(s => s.trim()).filter(Boolean).slice(0, 2).join(' ').slice(0, 220);
 

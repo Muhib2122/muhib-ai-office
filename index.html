@@ -311,7 +311,7 @@
       <div id="team-list-body" class="flex-1 overflow-y-auto nice-scroll p-3 space-y-2"></div>
     </div>
 
-    <div id="side-panel-detail" class="side-panel flex-1 overflow-y-auto nice-scroll p-3 space-y-3 hidden"></div>
+    <div id="side-panel-detail" class="side-panel flex-1 overflow-y-auto nice-scroll p-3 space-y-3 hidden select-text"></div>
 
     <div id="side-panel-chat" class="side-panel flex-1 flex flex-col overflow-hidden hidden">
       <div id="chat-header" class="px-3 py-2 border-b border-slate-200/70 dark:border-slate-800 flex items-center justify-between gap-2 shrink-0"></div>
@@ -323,11 +323,11 @@
       </form>
     </div>
 
-    <div id="side-panel-tasks" class="side-panel flex-1 overflow-y-auto nice-scroll p-3 space-y-2.5 hidden"></div>
+    <div id="side-panel-tasks" class="side-panel flex-1 overflow-y-auto nice-scroll p-3 space-y-2.5 hidden select-text"></div>
   </aside>
 
   <!-- ================= OVERLAY PAGES (TEAM / DISTRIBUTION / DASHBOARD / TASKS / APPROVALS / PIPELINE) ================= -->
-  <div id="overlay-pages" class="fixed inset-0 top-[118px] lg:top-[76px] z-20 hidden overflow-y-auto nice-scroll p-3 sm:p-5 bg-slate-950/72 backdrop-blur-lg">
+  <div id="overlay-pages" class="fixed inset-0 top-[118px] lg:top-[76px] z-20 hidden overflow-y-auto nice-scroll p-3 sm:p-5 bg-slate-950/72 backdrop-blur-lg select-text">
     <div class="max-w-7xl mx-auto pb-14 space-y-4">
 
       <!-- TAB: TEAM & ROSTER (Dev Studio style!) -->
@@ -596,6 +596,8 @@
         darkMode: false, // Bright golden architectural daylight just like ref_new.mp4!
         autoLife: true,
         autoRoute: true,
+        autoAuditAfterTask: true,
+        autoEmailAfterAudit: true,
         employees: [
           {
             id: 'zarin', name: 'Zarin Tasnim', role: 'AI Chief of Staff', zone: 'ceo', seatIdx: 0,
@@ -697,7 +699,7 @@
         ],
         chats: {
           zarin:  [{ from: 'agent', text: "Assalamu Alaikum Muhib! Welcome to the upgraded MUHIB CREATIONS™ AI Studio. Notun employee hire korle amader Reception Robot NOVA take shobar sathe porichoy koriye dibe!", time: '09:05' }],
-          tahmid: [{ from: 'agent', text: "Solar PV + Battery SoH research niye Gemini 2.5 Pro mode-e kaj korchi. Methodology ready!", time: '09:12' }],
+          tahmid: [{ from: 'agent', text: "Solar PV + Battery SoH research niye Gemini 3.5 (Deep Mode)-e kaj korchi. Methodology ready!", time: '09:12' }],
           nafisa: [{ from: 'agent', text: "IEEE two-column draft ready! Auto Router use kore fast checks korchi.", time: '09:18' }],
           farhan: [{ from: 'agent', text: "ESP32-S2 oscilloscope & INA219 calibration cholche — local TinyML mode super fast!", time: '09:24' }],
           raisa:  [{ from: 'agent', text: "Claude Sonnet 4 diye SHAMS AI staging build ready! Approve korle Vercel deploy korbo.", time: '09:30' }],
@@ -754,7 +756,17 @@
       function getEmpSafe(arr, id) { return (arr || []).find(e => e.id === id) || arr?.[0]; }
 
       let state = loadState();
-      const saveState = () => { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {} };
+      let quotaWarned = false;
+      const saveState = () => {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (err) {
+          if (!quotaWarned && (err?.name === 'QuotaExceededError' || /quota/i.test(err?.message || ''))) {
+            quotaWarned = true;
+            setTimeout(() => toast('Browser storage full! Export deliverables (.md) or clear old chats.', 'warn'), 100);
+          }
+        }
+      };
 
       const getEmp = (id) => state.employees.find(e => e.id === id) || state.employees[0];
       const getZone = (id) => ZONES.find(z => z.id === id) || ZONES[0];
@@ -769,6 +781,10 @@
       const initialChar = (n) => {
         const p = String(n || '').trim().split(/\s+/);
         return (p.length >= 2 && /^(dr|prof|engr|mr|ms|mrs)\.?$/i.test(p[0])) ? (p[1][0] || 'A').toUpperCase() : (p[0]?.[0] || 'A').toUpperCase();
+      };
+      const initials = (n) => {
+        const p = String(n || '').trim().split(/\s+/).filter(w => !/^(dr|prof|engr|mr|ms|mrs)\.?$/i.test(w));
+        return (p.slice(0, 2).map(w => (w[0] || '').toUpperCase()).join('')) || 'AI';
       };
 
       function logActivity(empId, text) {
@@ -1620,6 +1636,21 @@
         };
       }
 
+      function disposeObject3D(obj) {
+        if (!obj) return;
+        obj.traverse(child => {
+          if (child.geometry) child.geometry.dispose();
+          if (child.material) {
+            const mats = Array.isArray(child.material) ? child.material : [child.material];
+            mats.forEach(mat => {
+              if (mat.map) mat.map.dispose();
+              if (mat.emissiveMap) mat.emissiveMap.dispose();
+              mat.dispose();
+            });
+          }
+        });
+      }
+
       function syncAllEmployeeMeshes() {
         if (!scene) return;
         const labelsLayer = document.getElementById('labels-layer');
@@ -1630,6 +1661,9 @@
           if (!activeIds.has(id)) {
             scene.remove(ent.deskGroup);
             scene.remove(ent.charGroup);
+            disposeObject3D(ent.deskGroup);
+            disposeObject3D(ent.charGroup);
+            if (ent.monScreen?.tex) ent.monScreen.tex.dispose();
             ent.labelEl.remove();
             agentEntities.delete(id);
           }
@@ -1672,6 +1706,8 @@
             const newKey = `${emp.zone}_${emp.seatIdx}_${emp.color}_${emp.gender}_${emp.hairStyle}`;
             if (ent.seatKey !== newKey) {
               scene.remove(ent.deskGroup); scene.remove(ent.charGroup);
+              disposeObject3D(ent.deskGroup); disposeObject3D(ent.charGroup);
+              if (ent.monScreen?.tex) ent.monScreen.tex.dispose();
               const desk = createDeskMesh(seat.x, seat.z, seat.ry, emp.color, { empId: emp.id, screenMode, hasPCB: emp.id === 'farhan' });
               scene.add(desk.group);
               const char = createCharacterMesh(emp);
@@ -2065,11 +2101,19 @@
       }
 
       // =========================================================================
-      // REAL AI ENGINE LAYER (BYOK + Server Env + Vercel AI Gateway)
+      // REAL AI ENGINE LAYER (BYOK + Server Env + 10x CEO Audit + Gmail Mailer)
       // =========================================================================
       const AI_KEYS_STORAGE = 'muhib_ai_keys_v1';
-      let aiStatus = { ready: false, status: {}, checked: false };
+      let aiStatus = {
+        ready: false,
+        emailReady: false,
+        emailFrom: 'aiub.muhib@gmail.com',
+        emailTo: 'aiub58muhib@gmail.com',
+        status: {},
+        checked: false
+      };
       let executingTaskIds = new Set();
+      let auditingTaskIds = new Set();
       let isRunningBatch = false;
 
       function loadAiKeys() {
@@ -2125,7 +2169,7 @@
         if (ready) {
           btn.className = 'px-2.5 py-1.5 rounded-xl text-xs font-semibold border transition cursor-pointer flex items-center gap-1.5 whitespace-nowrap bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/35 hover:opacity-90';
           dot.className = 'w-2 h-2 rounded-full bg-emerald-500 animate-pulse';
-          lbl.textContent = 'AI Live';
+          lbl.textContent = aiStatus.emailReady ? 'AI + Mail' : 'AI Live';
         } else {
           btn.className = 'px-2.5 py-1.5 rounded-xl text-xs font-semibold border transition cursor-pointer flex items-center gap-1.5 whitespace-nowrap bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/35 hover:opacity-90';
           dot.className = 'w-2 h-2 rounded-full bg-amber-500';
@@ -2144,9 +2188,16 @@
           const res = await fetch('/api/status', { headers: getAiHeaders(), cache: 'no-store' });
           if (!res.ok) throw new Error('Status endpoint unavailable');
           const data = await res.json();
-          aiStatus = { ready: Boolean(data.ready), status: data.status || {}, checked: true };
+          aiStatus = {
+            ready: Boolean(data.ready),
+            emailReady: Boolean(data.emailReady),
+            emailFrom: data.emailFrom || 'aiub.muhib@gmail.com',
+            emailTo: data.emailTo || 'aiub58muhib@gmail.com',
+            status: data.status || {},
+            checked: true
+          };
         } catch {
-          aiStatus = { ready: hasAnyLocalKey(), status: {}, checked: true };
+          aiStatus = { ...aiStatus, ready: hasAnyLocalKey(), checked: true };
         }
         updateAiStatusPill();
         return aiStatus;
@@ -2246,6 +2297,21 @@
         URL.revokeObjectURL(url);
       }
 
+      function openGmailComposeFallback(task) {
+        const to = aiStatus.emailTo || 'aiub58muhib@gmail.com';
+        const score = task.audit ? `${task.audit.totalScore}/100 (10x Audit)` : 'Draft';
+        const subject = `[MUHIB AI Office] ${score} — ${task.title}`;
+        const bodyLines = [
+          `Task: ${task.title}`,
+          `Project: ${task.project || 'General'}`,
+          `10x CEO Audit: ${score}`,
+          task.audit?.rounds?.length ? '\nAudit Summary:\n' + task.audit.rounds.map(r => `R${r.round} ${r.name}: ${r.score}/10 — ${r.critique}`).join('\n') : '',
+          `\nDeliverable:\n${String(task.output || '').slice(0, 1400)}`
+        ].filter(Boolean).join('\n');
+        const url = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(to)}&su=${encodeURIComponent(subject)}&body=${encodeURIComponent(bodyLines)}`;
+        window.open(url, '_blank', 'noopener,noreferrer');
+      }
+
       function exportAllDeliverables() {
         const done = state.tasks.filter(t => t.output && String(t.output).trim());
         if (!done.length) {
@@ -2267,6 +2333,7 @@
             `- **Project:** ${t.project || 'General'}`,
             `- **Status:** ${t.status.replace('_', ' ')}`,
             `- **Model Used:** ${t.modelUsed || getModel(t.model).short}`,
+            t.audit ? `- **10x CEO Audit Score:** ${t.audit.totalScore}/100 (${t.audit.passed ? 'PASS' : 'REVIEW'})` : '',
             t.actualTokens ? `- **Tokens Used:** ${t.actualTokens}` : '',
             '',
             t.output,
@@ -2286,43 +2353,75 @@
         openModal(`
           <div class="flex items-center justify-between border-b border-zinc-800 pb-3">
             <div>
-              <h3 class="font-bold text-base text-white">⚡ AI Engine &amp; API Keys</h3>
-              <p class="text-[11px] text-zinc-400">Connect a real LLM so all 8+ employees can chat, plan, and execute real work.</p>
+              <h3 class="font-bold text-base text-white">⚡ AI Engine, 10x Audit &amp; Email</h3>
+              <p class="text-[11px] text-zinc-400">Manage AI providers, 10-round CEO audit, and automatic Gmail notifications.</p>
             </div>
             <button data-close class="w-8 h-8 rounded-lg bg-zinc-800 text-zinc-300 cursor-pointer">✕</button>
           </div>
 
           <div class="p-3 rounded-xl bg-zinc-900/90 border border-zinc-800 space-y-2">
-            <div class="text-[11px] font-bold uppercase tracking-wider text-zinc-400">Live Provider Status</div>
+            <div class="text-[11px] font-bold uppercase tracking-wider text-zinc-400">Live Server &amp; Provider Status</div>
             <div class="flex flex-wrap gap-1.5">
               ${pill(st.serverGemini || st.clientGemini, 'Gemini API')}
               ${pill(st.serverOpenai || st.clientOpenai, 'OpenAI API')}
               ${pill(st.serverAnthropic || st.clientAnthropic, 'Anthropic API')}
-              ${pill(st.serverGateway || st.clientGateway || st.vercelOidc, 'Vercel AI Gateway')}
+              ${pill(st.serverGateway || st.clientGateway || st.vercelOidc, 'Vercel Gateway')}
+              ${pill(aiStatus.emailReady, 'Gmail SMTP')}
             </div>
             <p class="text-[10.5px] text-zinc-400 leading-relaxed">
-              Server keys (Vercel Env Vars) work across all your devices. Browser keys below stay strictly in your own browser <code>localStorage</code> and are <strong>excluded</strong> from JSON backups.
+              Server keys (Vercel Env Vars) work across all your devices. Browser keys below stay strictly in your browser <code>localStorage</code> and are <strong>excluded</strong> from JSON backups.
             </p>
+          </div>
+
+          <!-- 10x CEO Audit & Auto-Email Pipeline -->
+          <div class="p-3 rounded-xl bg-zinc-900/90 border border-zinc-800 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <div class="text-[11px] font-bold uppercase tracking-wider text-emerald-400">🛡️ 10x CEO Audit &amp; Gmail Auto-Send</div>
+              <button type="button" id="btn-test-email" class="px-2.5 py-1 rounded-lg text-[10.5px] font-semibold bg-sky-600/20 text-sky-300 border border-sky-500/35 hover:bg-sky-600/30 cursor-pointer">📧 Test Email</button>
+            </div>
+            <div class="text-[11px] text-zinc-300 leading-relaxed">
+              Route: <code class="text-sky-300">${esc(aiStatus.emailFrom)}</code> → <code class="text-emerald-300">${esc(aiStatus.emailTo)}</code>
+            </div>
+            <label class="flex items-center gap-2 text-xs text-zinc-200 cursor-pointer">
+              <input id="tog-auto-audit" type="checkbox" ${state.autoAuditAfterTask ? 'checked' : ''} class="accent-emerald-500"/>
+              <span>Auto-run <strong>10-Round Main CEO Audit</strong> after every task completes</span>
+            </label>
+            <label class="flex items-center gap-2 text-xs text-zinc-200 cursor-pointer">
+              <input id="tog-auto-email" type="checkbox" ${state.autoEmailAfterAudit ? 'checked' : ''} class="accent-emerald-500"/>
+              <span>Auto-email <strong>${esc(aiStatus.emailTo)}</strong> after 10x Audit passes</span>
+            </label>
+            ${!aiStatus.emailReady ? `
+              <div class="p-2.5 rounded-lg bg-amber-500/10 border border-amber-500/30 text-[10.5px] text-amber-200 leading-relaxed space-y-1">
+                <div><strong>SMTP Setup Needed (1-time):</strong> Add <code>SMTP_USER</code>=<code>aiub.muhib@gmail.com</code> and <code>SMTP_PASS</code> (16-char Google App Password) in Vercel Env Vars, then redeploy.</div>
+                <div class="flex flex-wrap gap-3 pt-0.5">
+                  <a href="https://myaccount.google.com/apppasswords" target="_blank" rel="noopener noreferrer" class="text-sky-300 underline font-semibold">1. Create App Password →</a>
+                  <a href="https://vercel.com/muhib2122s-projects/muhib-ai-office/settings/environment-variables" target="_blank" rel="noopener noreferrer" class="text-sky-300 underline font-semibold">2. Add to Vercel Env →</a>
+                </div>
+              </div>
+            ` : `<div class="text-[10.5px] text-emerald-300 font-semibold">✅ Gmail SMTP is connected &amp; ready!</div>`}
+            <div id="email-test-result" class="hidden p-2 rounded-lg text-[11px] border"></div>
           </div>
 
           <form id="m-ai-keys-form" class="space-y-3">
             <div>
               <div class="flex items-center justify-between mb-1">
-                <label class="text-[11px] font-semibold text-zinc-200">Gemini API Key <span class="text-emerald-400">(Recommended — Free tier)</span></label>
+                <label class="text-[11px] font-semibold text-zinc-200">Gemini API Key <span class="text-zinc-500">(Optional override — server key active)</span></label>
                 <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" class="text-[10.5px] text-sky-400 hover:underline">Get key →</a>
               </div>
               <input name="gemini" type="password" value="${esc(keys.gemini)}" placeholder="AIza..." autocomplete="off" class="w-full px-3 py-2 rounded-xl text-xs bg-zinc-900 border border-zinc-700 text-zinc-100 font-mono"/>
             </div>
-            <div>
-              <label class="block text-[11px] font-semibold text-zinc-200 mb-1">OpenAI API Key <span class="text-zinc-500">(Optional — GPT-4o / 4.1)</span></label>
-              <input name="openai" type="password" value="${esc(keys.openai)}" placeholder="sk-..." autocomplete="off" class="w-full px-3 py-2 rounded-xl text-xs bg-zinc-900 border border-zinc-700 text-zinc-100 font-mono"/>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div>
+                <label class="block text-[11px] font-semibold text-zinc-200 mb-1">OpenAI Key <span class="text-zinc-500">(Optional)</span></label>
+                <input name="openai" type="password" value="${esc(keys.openai)}" placeholder="sk-..." autocomplete="off" class="w-full px-3 py-2 rounded-xl text-xs bg-zinc-900 border border-zinc-700 text-zinc-100 font-mono"/>
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-zinc-200 mb-1">Anthropic Key <span class="text-zinc-500">(Optional)</span></label>
+                <input name="anthropic" type="password" value="${esc(keys.anthropic)}" placeholder="sk-ant-..." autocomplete="off" class="w-full px-3 py-2 rounded-xl text-xs bg-zinc-900 border border-zinc-700 text-zinc-100 font-mono"/>
+              </div>
             </div>
             <div>
-              <label class="block text-[11px] font-semibold text-zinc-200 mb-1">Anthropic API Key <span class="text-zinc-500">(Optional — Claude Sonnet 4)</span></label>
-              <input name="anthropic" type="password" value="${esc(keys.anthropic)}" placeholder="sk-ant-..." autocomplete="off" class="w-full px-3 py-2 rounded-xl text-xs bg-zinc-900 border border-zinc-700 text-zinc-100 font-mono"/>
-            </div>
-            <div>
-              <label class="block text-[11px] font-semibold text-zinc-200 mb-1">Vercel AI Gateway Key <span class="text-zinc-500">(Optional — multi-model router)</span></label>
+              <label class="block text-[11px] font-semibold text-zinc-200 mb-1">Vercel AI Gateway Key <span class="text-zinc-500">(Optional)</span></label>
               <input name="gateway" type="password" value="${esc(keys.gateway)}" placeholder="vck_..." autocomplete="off" class="w-full px-3 py-2 rounded-xl text-xs bg-zinc-900 border border-zinc-700 text-zinc-100 font-mono"/>
             </div>
 
@@ -2331,7 +2430,7 @@
             <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-zinc-800">
               <div class="flex gap-2">
                 <button type="button" id="btn-clear-ai-keys" class="px-3 py-2 rounded-xl text-xs font-semibold text-rose-400 border border-rose-500/30 hover:bg-rose-500/10 cursor-pointer">Clear Keys</button>
-                <button type="button" id="btn-test-ai" class="px-3 py-2 rounded-xl text-xs font-semibold bg-sky-600/20 text-sky-300 border border-sky-500/35 hover:bg-sky-600/30 cursor-pointer">🔌 Test Connection</button>
+                <button type="button" id="btn-test-ai" class="px-3 py-2 rounded-xl text-xs font-semibold bg-sky-600/20 text-sky-300 border border-sky-500/35 hover:bg-sky-600/30 cursor-pointer">🔌 Test AI</button>
               </div>
               <div class="flex gap-2">
                 <button type="button" data-close class="px-3 py-2 rounded-xl text-xs bg-zinc-800 text-zinc-300 cursor-pointer">Close</button>
@@ -2340,6 +2439,38 @@
             </div>
           </form>
         `);
+
+        modalCard.querySelector('#tog-auto-audit').onchange = (e) => {
+          state.autoAuditAfterTask = e.target.checked; saveState();
+          toast(state.autoAuditAfterTask ? '10x CEO Audit Auto-Run ON' : '10x CEO Audit manual mode');
+        };
+        modalCard.querySelector('#tog-auto-email').onchange = (e) => {
+          state.autoEmailAfterAudit = e.target.checked; saveState();
+          toast(state.autoEmailAfterAudit ? `Auto-email → ${aiStatus.emailTo} ON` : 'Auto-email paused');
+        };
+
+        const mailResBox = modalCard.querySelector('#email-test-result');
+        modalCard.querySelector('#btn-test-email').onclick = async () => {
+          const btn = modalCard.querySelector('#btn-test-email');
+          btn.disabled = true; btn.textContent = 'Sending...';
+          try {
+            const resp = await fetch('/api/notify', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ test: true })
+            });
+            const data = await resp.json().catch(() => ({}));
+            if (!resp.ok) throw new Error(data.error || `HTTP ${resp.status}`);
+            mailResBox.className = 'p-2 rounded-lg text-[11px] border bg-emerald-500/10 text-emerald-300 border-emerald-500/35';
+            mailResBox.textContent = `✅ Test email sent from ${data.from} → ${data.to}! Check your inbox.`;
+            toast('Test email sent!', 'success');
+          } catch (err) {
+            mailResBox.className = 'p-2 rounded-lg text-[11px] border bg-rose-500/10 text-rose-300 border-rose-500/35';
+            mailResBox.textContent = `❌ ${err.message}`;
+          } finally {
+            btn.disabled = false; btn.textContent = '📧 Test Email';
+          }
+        };
 
         const form = modalCard.querySelector('#m-ai-keys-form');
         const resBox = modalCard.querySelector('#ai-test-result');
@@ -2351,14 +2482,9 @@
         form.onsubmit = async (e) => {
           e.preventDefault();
           const fd = new FormData(form);
-          saveAiKeys({
-            gemini: fd.get('gemini'),
-            openai: fd.get('openai'),
-            anthropic: fd.get('anthropic'),
-            gateway: fd.get('gateway')
-          });
+          saveAiKeys({ gemini: fd.get('gemini'), openai: fd.get('openai'), anthropic: fd.get('anthropic'), gateway: fd.get('gateway') });
           await checkAiStatus();
-          showResult(hasAnyLocalKey() || aiStatus.ready ? 'Saved! Ready to run real AI calls. Click Test Connection to verify.' : 'Keys cleared.', hasAnyLocalKey() || aiStatus.ready);
+          showResult(hasAnyLocalKey() || aiStatus.ready ? 'Saved! Ready to run real AI calls.' : 'Browser keys cleared.', hasAnyLocalKey() || aiStatus.ready);
           toast('AI keys updated locally!', 'success');
         };
 
@@ -2372,15 +2498,9 @@
 
         modalCard.querySelector('#btn-test-ai').onclick = async () => {
           const fd = new FormData(form);
-          saveAiKeys({
-            gemini: fd.get('gemini'),
-            openai: fd.get('openai'),
-            anthropic: fd.get('anthropic'),
-            gateway: fd.get('gateway')
-          });
+          saveAiKeys({ gemini: fd.get('gemini'), openai: fd.get('openai'), anthropic: fd.get('anthropic'), gateway: fd.get('gateway') });
           const btn = modalCard.querySelector('#btn-test-ai');
-          btn.disabled = true;
-          btn.textContent = 'Testing...';
+          btn.disabled = true; btn.textContent = 'Testing...';
           const t0 = performance.now();
           try {
             const resp = await fetch('/api/chat', {
@@ -2401,13 +2521,177 @@
           } catch (err) {
             showResult(`❌ ${err.message || 'Connection failed'}`, false);
           } finally {
-            btn.disabled = false;
-            btn.textContent = '🔌 Test Connection';
+            btn.disabled = false; btn.textContent = '🔌 Test AI';
           }
         };
       }
 
-      async function executeTaskWithAI(taskId, revisionFeedback = '') {
+      async function sendTaskEmail(taskId, silentIfUnconfigured = false) {
+        const task = state.tasks.find(t => t.id === taskId);
+        if (!task || !task.output) return false;
+        const emp = getEmp(task.employeeId);
+        try {
+          const resp = await fetch('/api/notify', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ task, employee: emp, audit: task.audit || null })
+          });
+          const data = await resp.json().catch(() => ({}));
+          if (!resp.ok) {
+            if (data.needsSmtp) {
+              if (!silentIfUnconfigured) {
+                toast('Setup Gmail App Password first to send email!', 'warn');
+                openAiSetupModal();
+              } else {
+                toast(`10x Audit done! Add Gmail App Password in AI Settings to auto-email ${aiStatus.emailTo}.`, 'info');
+              }
+            } else {
+              toast(`Email failed: ${data.error || `HTTP ${resp.status}`}`, 'warn');
+            }
+            return false;
+          }
+          task.emailedAt = nowTime();
+          task.emailedTo = data.to || aiStatus.emailTo;
+          logActivity(emp.id, `Emailed 10x-audited deliverable to ${task.emailedTo}`);
+          saveState(); renderAll();
+          toast(`📧 Emailed from ${data.from} → ${task.emailedTo}!`, 'success');
+          return true;
+        } catch (err) {
+          toast(`Email network error: ${err.message}`, 'warn');
+          return false;
+        }
+      }
+
+      async function runTenRoundAudit(taskId, { autoEmail = true, autoPolish = true, openModalOnRun = true } = {}) {
+        const task = state.tasks.find(t => t.id === taskId);
+        if (!task || !task.output || auditingTaskIds.has(taskId)) return false;
+        const emp = getEmp(task.employeeId);
+
+        auditingTaskIds.add(taskId);
+        emp.activity = 'review';
+        emp.headline = '10x CEO Audit running...';
+        task.audit = { rounds: [], totalScore: 0, passed: false, status: 'running', progress: 0, updatedAt: nowTime() };
+        saveState(); syncAllEmployeeMeshes(); renderAll();
+        if (openModalOnRun && !isRunningBatch) openDeliverableModal(task);
+
+        const rounds = [];
+        try {
+          for (let r = 1; r <= 10; r++) {
+            const resp = await fetch('/api/audit', {
+              method: 'POST',
+              headers: getAiHeaders(),
+              body: JSON.stringify({ task, employee: emp, output: task.output, round: r, priorAudits: rounds })
+            });
+            const data = await resp.json().catch(() => ({}));
+            if (!resp.ok) {
+              if (data.needsKey) openAiSetupModal();
+              throw new Error(data.error || `Audit round ${r} failed (HTTP ${resp.status})`);
+            }
+            rounds.push(data);
+            const sum = rounds.reduce((s, x) => s + (Number(x.score) || 0), 0);
+            task.audit = {
+              rounds: [...rounds],
+              totalScore: sum,
+              passed: r === 10 && sum >= 75 && rounds.every(x => x.score >= 5),
+              status: r === 10 ? 'done' : 'running',
+              progress: r,
+              updatedAt: nowTime()
+            };
+            task.actualTokens = (Number(task.actualTokens) || 0) + (Number(data.tokensUsed) || 0);
+            saveState();
+            updateAuditPanelLive(task);
+          }
+
+          const total = task.audit.totalScore;
+          const issues = rounds.filter(x => !x.passed || x.score < 7).map(x => `R${x.round} ${x.name}: ${x.fixSuggestion || x.critique}`);
+          logActivity(emp.id, `10-Round CEO Audit finished: ${total}/100 (${task.audit.passed ? 'PASS' : 'NEEDS POLISH'})`);
+
+          // Automatic 1-pass CEO polish if score < 75
+          if (autoPolish && !task.audit.passed && issues.length && !task._autoPolished) {
+            task._autoPolished = true;
+            toast(`CEO Audit ${total}/100 — auto-polishing deliverable...`, 'info');
+            auditingTaskIds.delete(taskId);
+            const revisedOk = await executeTaskWithAI(taskId, issues.join('\n'), { skipAutoAudit: true });
+            if (revisedOk) {
+              return await runTenRoundAudit(taskId, { autoEmail, autoPolish: false, openModalOnRun });
+            }
+            return false;
+          }
+
+          // Sync linked approval summary with audit score
+          const linkedApp = state.approvals.find(a => a.taskId === task.id);
+          if (linkedApp) {
+            linkedApp.summary = `[10x CEO Audit: ${total}/100 — ${task.audit.passed ? 'PASS' : 'REVIEW'}] ${task.outputSummary || ''}`;
+          }
+
+          saveState(); renderAll();
+          updateAuditPanelLive(task);
+          toast(`🛡️ 10x CEO Audit complete: ${total}/100 (${task.audit.passed ? 'PASS' : 'REVIEW'})`, task.audit.passed ? 'success' : 'warn');
+
+          if (autoEmail && state.autoEmailAfterAudit && task.audit.passed) {
+            await sendTaskEmail(taskId, true);
+            updateAuditPanelLive(task);
+          }
+          return true;
+        } catch (err) {
+          task.audit.status = 'error';
+          task.audit.error = err.message;
+          saveState(); renderAll();
+          updateAuditPanelLive(task);
+          toast(`Audit error: ${err.message}`, 'warn');
+          return false;
+        } finally {
+          auditingTaskIds.delete(taskId);
+          saveState(); renderAll();
+        }
+      }
+
+      function renderAuditSectionHtml(task) {
+        const audit = task.audit;
+        const auditing = auditingTaskIds.has(task.id);
+        const rounds = audit?.rounds || [];
+        const pct = Math.round(((audit?.progress || rounds.length) / 10) * 100);
+        return `
+          <div class="space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-bold text-white">🛡️ Main CEO 10-Round Audit</span>
+                ${audit && rounds.length ? `<span class="px-2 py-0.5 rounded-full text-[10.5px] font-bold ${audit.passed ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/35' : 'bg-amber-500/20 text-amber-300 border border-amber-500/35'}">${audit.totalScore}/100 • ${audit.status === 'running' ? `Round ${audit.progress}/10` : (audit.passed ? 'PASS' : 'REVIEW')}</span>` : ''}
+                ${task.emailedAt ? `<span class="px-2 py-0.5 rounded-full text-[10.5px] font-semibold bg-sky-500/20 text-sky-300 border border-sky-500/35">📧 Sent ${esc(task.emailedAt)}</span>` : ''}
+              </div>
+              <span class="text-[10.5px] font-mono text-zinc-400">${pct}%</span>
+            </div>
+            ${auditing || rounds.length ? `
+              <div class="h-1.5 rounded-full bg-zinc-800 overflow-hidden">
+                <div class="h-full rounded-full transition-all duration-300 ${audit?.passed ? 'bg-emerald-500' : 'bg-sky-500'}" style="width:${pct}%"></div>
+              </div>
+            ` : ''}
+            ${audit?.error ? `<div class="text-[11px] text-rose-300 bg-rose-500/10 border border-rose-500/30 p-2 rounded-lg">Audit stopped: ${esc(audit.error)}</div>` : ''}
+            ${rounds.length ? `
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-44 overflow-y-auto nice-scroll pr-1">
+                ${rounds.map(r => `
+                  <div class="p-2 rounded-lg border ${r.passed ? 'border-emerald-500/25 bg-emerald-500/5' : 'border-amber-500/35 bg-amber-500/10'} text-[10.5px]">
+                    <div class="flex items-center justify-between gap-1 font-bold">
+                      <span class="text-zinc-100 truncate">R${r.round}. ${esc(r.name)}</span>
+                      <span class="font-mono shrink-0 ${r.passed ? 'text-emerald-400' : 'text-amber-400'}">${r.score}/10</span>
+                    </div>
+                    <div class="text-zinc-400 mt-0.5 leading-snug">${esc(r.critique)}</div>
+                  </div>
+                `).join('')}
+              </div>
+            ` : `<p class="text-[11px] text-zinc-400">Run 10 strict CEO checks before emailing to <code>${esc(aiStatus.emailTo)}</code>.</p>`}
+          </div>
+        `;
+      }
+
+      function updateAuditPanelLive(task) {
+        const box = document.getElementById('deliv-audit-box');
+        if (box && box.dataset.taskId === task.id) {
+          box.innerHTML = renderAuditSectionHtml(task);
+        }
+      }
+
+      async function executeTaskWithAI(taskId, revisionFeedback = '', opts = {}) {
         const task = state.tasks.find(t => t.id === taskId);
         if (!task) return false;
         if (executingTaskIds.has(taskId)) return false;
@@ -2447,11 +2731,11 @@
           task.outputSummary = data.summary || '';
           task.modelUsed = data.modelUsed || getModel(task.model).short;
           task.provider = data.provider || '';
-          task.actualTokens = data.tokensUsed || 0;
+          task.actualTokens = (revisionFeedback ? (Number(task.actualTokens) || 0) : 0) + (Number(data.tokensUsed) || 0);
           task.completedAt = nowTime();
           task.status = 'review';
+          if (!revisionFeedback) { task._autoPolished = false; task.emailedAt = ''; }
 
-          // Create or update linked Approval entry
           let app = state.approvals.find(a => a.taskId === task.id);
           const appTitle = `Review Deliverable: ${task.title.slice(0, 62)}`;
           if (app) {
@@ -2460,7 +2744,7 @@
             app.status = 'pending';
             app.time = nowTime();
           } else {
-            app = {
+            state.approvals.unshift({
               id: uid('a'),
               taskId: task.id,
               title: appTitle,
@@ -2469,16 +2753,24 @@
               summary: task.outputSummary || 'Deliverable generated by AI and ready for review.',
               status: 'pending',
               time: nowTime()
-            };
-            state.approvals.unshift(app);
+            });
           }
 
           emp.activity = 'review';
-          emp.headline = 'Ready for CEO review!';
-          logActivity(emp.id, `Generated deliverable via ${task.modelUsed} (${task.actualTokens} tok): "${task.title.slice(0, 42)}"`);
+          emp.headline = 'Ready for 10x CEO Audit!';
+          logActivity(emp.id, `Generated deliverable via ${task.modelUsed} (${data.tokensUsed} tok): "${task.title.slice(0, 42)}"`);
           saveState(); syncAllEmployeeMeshes(); renderAll();
           toast(`Deliverable ready from ${shortName(emp.name)}!`, 'success');
-          if (!isRunningBatch) openDeliverableModal(task);
+
+          executingTaskIds.delete(taskId);
+          renderAll();
+
+          if (!opts.skipAutoAudit && state.autoAuditAfterTask && !isRunningBatch) {
+            openDeliverableModal(task);
+            await runTenRoundAudit(taskId, { autoEmail: true, autoPolish: true, openModalOnRun: false });
+          } else if (!isRunningBatch && !opts.skipAutoAudit) {
+            openDeliverableModal(task);
+          }
           return true;
         } catch (err) {
           toast(`Network error: ${err.message}`, 'warn');
@@ -2496,7 +2788,7 @@
         openModal(`
           <div class="flex items-start justify-between gap-3 border-b border-zinc-800 pb-3">
             <div class="min-w-0">
-              <div class="flex items-center gap-2 text-[10.5px] font-semibold text-zinc-400">
+              <div class="flex flex-wrap items-center gap-1.5 text-[10.5px] font-semibold text-zinc-400">
                 <span class="w-2 h-2 rounded-full" style="background:${emp.color}"></span>
                 <span>${esc(emp.name)}</span>
                 <span>•</span>
@@ -2504,20 +2796,29 @@
                 ${task.modelUsed ? `<span>•</span><span class="text-sky-400 font-mono">${esc(task.modelUsed)}</span>` : ''}
                 ${task.actualTokens ? `<span>•</span><span class="font-mono">${task.actualTokens} tok</span>` : ''}
               </div>
-              <h3 class="font-bold text-sm sm:text-base text-white mt-1 leading-snug">${esc(task.title)}</h3>
+              <h3 class="font-bold text-sm sm:text-base text-white mt-1 leading-snug select-text">${esc(task.title)}</h3>
             </div>
             <button data-close class="w-8 h-8 rounded-lg bg-zinc-800 text-zinc-300 cursor-pointer shrink-0">✕</button>
           </div>
 
-          <div id="deliv-content" class="max-h-[46vh] overflow-y-auto nice-scroll p-3.5 rounded-xl bg-zinc-950/80 border border-zinc-800 text-xs text-zinc-100 select-text">
+          <div id="deliv-content" class="max-h-[38vh] overflow-y-auto nice-scroll p-3.5 rounded-xl bg-zinc-950/80 border border-zinc-800 text-xs text-zinc-100 select-text">
             ${hasOutput ? renderMarkdown(task.output) : '<p class="text-zinc-400 italic">No AI deliverable generated yet. Click "Run with AI" to generate real output.</p>'}
           </div>
 
-          <div class="flex flex-wrap items-center gap-2">
+          ${hasOutput ? `
+            <div id="deliv-audit-box" data-task-id="${esc(task.id)}" class="p-3 rounded-xl bg-zinc-900/90 border border-zinc-800">
+              ${renderAuditSectionHtml(task)}
+            </div>
+          ` : ''}
+
+          <div class="flex flex-wrap items-center gap-1.5">
             ${hasOutput ? `
-              <button type="button" id="btn-deliv-copy" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-zinc-100 cursor-pointer">📋 Copy All</button>
-              <button type="button" id="btn-deliv-dl" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-zinc-100 cursor-pointer">⬇️ Download .md</button>
-              <button type="button" id="btn-deliv-approve" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white cursor-pointer">✅ Approve &amp; Complete</button>
+              <button type="button" id="btn-deliv-audit" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white cursor-pointer">🛡️ Run 10x CEO Audit</button>
+              <button type="button" id="btn-deliv-email" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-sky-600 hover:bg-sky-500 text-white cursor-pointer">📧 Email Main Inbox</button>
+              <button type="button" id="btn-deliv-gmail" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-zinc-200 cursor-pointer">↗ Gmail</button>
+              <button type="button" id="btn-deliv-copy" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-zinc-100 cursor-pointer">📋 Copy</button>
+              <button type="button" id="btn-deliv-dl" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-zinc-100 cursor-pointer">⬇️ .md</button>
+              <button type="button" id="btn-deliv-approve" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white cursor-pointer">✅ Approve</button>
             ` : `
               <button type="button" id="btn-deliv-run" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-sky-600 hover:bg-sky-500 text-white cursor-pointer">▶ Run with AI</button>
             `}
@@ -2540,12 +2841,26 @@
         const runBtn = modalCard.querySelector('#btn-deliv-run');
         if (runBtn) runBtn.onclick = () => { closeModal(); executeTaskWithAI(task.id); };
 
+        const auditBtn = modalCard.querySelector('#btn-deliv-audit');
+        if (auditBtn) auditBtn.onclick = () => runTenRoundAudit(task.id, { autoEmail: true, autoPolish: true, openModalOnRun: false });
+
+        const emailBtn = modalCard.querySelector('#btn-deliv-email');
+        if (emailBtn) emailBtn.onclick = async () => {
+          emailBtn.disabled = true; emailBtn.textContent = 'Sending...';
+          await sendTaskEmail(task.id, false);
+          emailBtn.disabled = false; emailBtn.textContent = '📧 Email Main Inbox';
+          updateAuditPanelLive(task);
+        };
+
+        const gmailBtn = modalCard.querySelector('#btn-deliv-gmail');
+        if (gmailBtn) gmailBtn.onclick = () => openGmailComposeFallback(task);
+
         const copyBtn = modalCard.querySelector('#btn-deliv-copy');
         if (copyBtn) copyBtn.onclick = async () => {
           try {
             await navigator.clipboard.writeText(task.output || '');
-            copyBtn.textContent = '✅ Copied!';
-            setTimeout(() => { copyBtn.textContent = '📋 Copy All'; }, 1500);
+            copyBtn.textContent = '✅ Copied';
+            setTimeout(() => { copyBtn.textContent = '📋 Copy'; }, 1500);
           } catch { toast('Copy failed', 'warn'); }
         };
 
@@ -2593,14 +2908,18 @@
         let okCount = 0;
         for (let i = 0; i < queue.length; i++) {
           if (btn) btn.textContent = `⏳ Running ${i + 1}/${queue.length}...`;
-          const ok = await executeTaskWithAI(queue[i].id);
-          if (!ok) break; // stop immediately if missing key or provider error
+          const ok = await executeTaskWithAI(queue[i].id, '', { skipAutoAudit: true });
+          if (!ok) break;
+          if (state.autoAuditAfterTask) {
+            if (btn) btn.textContent = `🛡️ Auditing ${i + 1}/${queue.length}...`;
+            await runTenRoundAudit(queue[i].id, { autoEmail: true, autoPolish: false, openModalOnRun: false });
+          }
           okCount++;
         }
         isRunningBatch = false;
         if (btn) btn.textContent = '▶ Run All Assigned Tasks';
         if (okCount > 0) {
-          toast(`Completed ${okCount}/${queue.length} real AI deliverable(s)! Check Approvals or Tasks.`, 'success');
+          toast(`Completed ${okCount}/${queue.length} task(s)! Check Approvals or Tasks.`, 'success');
         }
       }
 
@@ -2704,7 +3023,7 @@
       // ================= AUTO-LIFE SIMULATION =================
       setInterval(() => {
         if (!state.autoLife || activeTour || state.employees.length === 0) return;
-        const pool = state.employees.filter(e => e.id !== state.selectedEmployeeId);
+        const pool = state.employees.filter(e => e.id !== state.selectedEmployeeId && !executingTaskIds.size);
         if (!pool.length) return;
         const emp = pool[Math.floor(Math.random() * pool.length)];
         const choices = ['typing', 'typing', 'thinking', 'coffee', 'resting', 'review'];
@@ -2713,7 +3032,13 @@
           emp.activity = nextAct;
           emp.headline = ACTIVITIES[nextAct].desc;
           saveState(); syncAllEmployeeMeshes(); renderHeaderStats();
-          if (state.activeTab === 'floor') renderSidebar();
+          // Don't rebuild sidebar DOM if user is actively typing or using a dropdown inside sidebar
+          const activeEl = document.activeElement;
+          const sidebarEl = document.getElementById('floor-sidebar');
+          const userBusyInSidebar = sidebarEl && activeEl && sidebarEl.contains(activeEl) && /^(INPUT|TEXTAREA|SELECT)$/.test(activeEl.tagName);
+          if (state.activeTab === 'floor' && state.sideTab === 'team' && !userBusyInSidebar) {
+            renderSidebar();
+          }
         }
       }, 7500);
 
@@ -2741,10 +3066,13 @@
       function renderHeaderStats() {
         const working = state.employees.filter(e => e.activity === 'typing' || e.activity === 'review' || e.activity === 'thinking').length;
         const pendingApp = state.approvals.filter(a => a.status === 'pending').length;
-        const tokSum = state.tasks.reduce((s, t) => s + (t.estTokens || 0), 0);
+        const actualTok = state.tasks.reduce((s, t) => s + (Number(t.actualTokens) || 0), 0);
+        const estTok = state.tasks.reduce((s, t) => s + (Number(t.estTokens) || 0), 0);
 
         document.getElementById('hdr-working').textContent = `${working} working`;
-        document.getElementById('hdr-tokens').textContent = `${tokSum.toFixed(0)}k tok/day`;
+        document.getElementById('hdr-tokens').textContent = actualTok > 0
+          ? `${(actualTok / 1000).toFixed(1)}k used`
+          : `${estTok.toFixed(0)}k est`;
         document.getElementById('hdr-approvals').textContent = `${pendingApp} approvals`;
         document.getElementById('side-team-count').textContent = state.employees.length;
 
@@ -2811,7 +3139,7 @@
             <div data-pick="${esc(e.id)}" class="p-2.5 rounded-xl border transition cursor-pointer ${sel ? 'border-emerald-500 bg-emerald-500/10' : 'border-slate-200/80 dark:border-slate-800 hover:bg-slate-200/40 dark:hover:bg-slate-800/50'}">
               <div class="flex items-center justify-between gap-2">
                 <div class="flex items-center gap-2.5 min-w-0">
-                  <div class="w-8 h-8 rounded-xl flex items-center justify-center text-white text-xs font-bold shrink-0" style="background:${e.color}">${esc(e.name.split(' ').map(w => w[0]).slice(0, 2).join(''))}</div>
+                  <div class="w-8 h-8 rounded-xl flex items-center justify-center text-white text-xs font-bold shrink-0" style="background:${e.color}">${esc(initials(e.name))}</div>
                   <div class="min-w-0">
                     <div class="font-bold text-xs truncate">${esc(e.name)}</div>
                     <div class="text-[11px] text-slate-500 dark:text-slate-400 truncate">${esc(e.role)}</div>
@@ -2836,7 +3164,7 @@
         detail.innerHTML = `
           <div class="p-3 rounded-xl bg-slate-200/50 dark:bg-slate-800/50 border border-slate-300/60 dark:border-slate-700/60 space-y-2.5">
             <div class="flex items-start gap-2.5">
-              <div class="w-10 h-10 rounded-xl flex items-center justify-center text-white font-bold text-sm shrink-0" style="background:${emp.color}">${esc(emp.name.split(' ').map(w => w[0]).slice(0, 2).join(''))}</div>
+              <div class="w-10 h-10 rounded-xl flex items-center justify-center text-white font-bold text-sm shrink-0" style="background:${emp.color}">${esc(initials(emp.name))}</div>
               <div class="min-w-0 flex-1">
                 <div class="font-bold text-sm truncate">${esc(emp.name)}</div>
                 <div class="text-xs text-slate-500 dark:text-slate-400">${esc(emp.role)}</div>
@@ -2882,7 +3210,7 @@
 
           <div class="space-y-1">
             <div class="text-xs font-bold">What they are there for</div>
-            <p class="text-xs text-slate-600 dark:text-slate-400 bg-slate-200/40 dark:bg-slate-900/50 p-2.5 rounded-xl border border-slate-200/70 dark:border-slate-800">${esc(emp.responsibilities)}</p>
+            <p class="text-xs text-slate-600 dark:text-slate-400 bg-slate-200/40 dark:bg-slate-900/50 p-2.5 rounded-xl border border-slate-200/70 dark:border-slate-800 select-text">${esc(emp.responsibilities)}</p>
           </div>
 
           <div class="space-y-1.5">
@@ -2890,16 +3218,23 @@
             <div class="space-y-1.5">
               ${empTasks.map(t => {
                 const running = executingTaskIds.has(t.id);
+                const auditing = auditingTaskIds.has(t.id);
                 const hasOut = Boolean(t.output && String(t.output).trim());
                 return `
                   <div class="p-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white/60 dark:bg-slate-900/60 space-y-1.5 text-xs">
                     <div class="flex items-start justify-between gap-2">
-                      <span class="leading-snug font-medium">${esc(t.title)}</span>
+                      <span class="leading-snug font-medium select-text">${esc(t.title)}</span>
                       <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-800 shrink-0">${esc(t.status.replace('_', ' '))}</span>
                     </div>
-                    <div class="flex items-center justify-end gap-1">
-                      ${hasOut ? `<button data-side-view="${esc(t.id)}" class="px-2 py-0.5 rounded-lg text-[10px] font-semibold bg-sky-500/20 text-sky-700 dark:text-sky-300 border border-sky-500/30 cursor-pointer">📄 View</button>` : ''}
-                      <button data-side-run="${esc(t.id)}" ${running ? 'disabled' : ''} class="px-2 py-0.5 rounded-lg text-[10px] font-semibold bg-emerald-600 hover:bg-emerald-500 text-white cursor-pointer">${running ? '<span class="ai-spin">⏳</span>' : '▶ Run'}</button>
+                    <div class="flex items-center justify-between gap-1">
+                      <div class="flex items-center gap-1 text-[9.5px]">
+                        ${t.audit ? `<span class="px-1.5 py-0.5 rounded font-bold ${t.audit.passed ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300' : 'bg-amber-500/15 text-amber-700 dark:text-amber-300'}">🛡️ ${t.audit.totalScore}</span>` : ''}
+                        ${t.emailedAt ? `<span class="px-1 py-0.5 rounded bg-sky-500/15 text-sky-700 dark:text-sky-300 font-semibold">📧</span>` : ''}
+                      </div>
+                      <div class="flex items-center gap-1">
+                        ${hasOut ? `<button data-side-view="${esc(t.id)}" class="px-2 py-0.5 rounded-lg text-[10px] font-semibold bg-sky-500/20 text-sky-700 dark:text-sky-300 border border-sky-500/30 cursor-pointer">📄 View</button>` : ''}
+                        <button data-side-run="${esc(t.id)}" ${running || auditing ? 'disabled' : ''} class="px-2 py-0.5 rounded-lg text-[10px] font-semibold bg-emerald-600 hover:bg-emerald-500 text-white cursor-pointer">${running || auditing ? '<span class="ai-spin">⏳</span>' : '▶ Run'}</button>
+                      </div>
                     </div>
                   </div>
                 `;
@@ -2940,25 +3275,35 @@
               <div class="text-[10.5px] text-slate-500 dark:text-slate-400 truncate">${ACTIVITIES[emp.activity].icon} ${getModel(emp.model).short}</div>
             </div>
           </div>
-          <select id="chat-switch" class="text-xs px-2 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 max-w-[125px]">
-            ${state.employees.map(e => `<option value="${esc(e.id)}" ${e.id === emp.id ? 'selected' : ''}>${esc(shortName(e.name))}</option>`).join('')}
-          </select>
+          <div class="flex items-center gap-1 shrink-0">
+            <button type="button" id="btn-clear-chat" title="Clear chat history" class="px-1.5 py-1 rounded-lg text-[10.5px] text-slate-500 hover:bg-slate-200 dark:hover:bg-slate-800 cursor-pointer">🗑</button>
+            <select id="chat-switch" class="text-xs px-2 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 max-w-[105px]">
+              ${state.employees.map(e => `<option value="${esc(e.id)}" ${e.id === emp.id ? 'selected' : ''}>${esc(shortName(e.name))}</option>`).join('')}
+            </select>
+          </div>
         `;
         chatHdr.querySelector('#chat-switch').onchange = (e) => selectEmployee(e.target.value, true);
+        chatHdr.querySelector('#btn-clear-chat').onclick = () => {
+          state.chats[emp.id] = [{ from: 'agent', text: `Chat cleared! Ready for your next task, Muhib.`, time: nowTime() }];
+          saveState(); renderSidebar(); toast('Chat cleared');
+        };
 
         const msgs = state.chats[emp.id] || [];
         const chatBox = document.getElementById('chat-messages');
         chatBox.innerHTML = msgs.map((m, idx) => `
           <div class="flex ${m.from === 'user' ? 'justify-end' : 'justify-start'}">
-            <div class="max-w-[92%] px-3 py-2 rounded-2xl text-xs leading-relaxed ${m.from === 'user' ? 'bg-emerald-600 text-white rounded-br-sm' : (m.needsKey ? 'bg-amber-500/15 border border-amber-500/35 text-amber-800 dark:text-amber-200 rounded-bl-sm' : 'bg-slate-200/85 dark:bg-slate-800/95 rounded-bl-sm')}">
+            <div class="max-w-[92%] px-3 py-2 rounded-2xl text-xs leading-relaxed ${m.from === 'user' ? 'bg-emerald-600 text-white rounded-br-sm' : (m.needsKey || m.isError ? 'bg-amber-500/15 border border-amber-500/35 text-amber-800 dark:text-amber-200 rounded-bl-sm' : 'bg-slate-200/85 dark:bg-slate-800/95 rounded-bl-sm')}">
               ${m.pending
                 ? `<div class="flex items-center gap-2 text-slate-500 dark:text-slate-300"><span class="ai-spin">⏳</span><span>Thinking with ${esc(getModel(emp.model).short)}...</span></div>`
                 : (m.from === 'user' ? `<div>${esc(m.text)}</div>` : renderMarkdown(m.text))}
-              ${m.needsKey ? `<button type="button" data-open-ai-setup class="mt-2 px-2.5 py-1 rounded-lg text-[10.5px] font-bold bg-amber-600 hover:bg-amber-500 text-white cursor-pointer">⚡ Open AI Settings</button>` : ''}
+              <div class="flex flex-wrap gap-1.5 mt-1">
+                ${m.needsKey ? `<button type="button" data-open-ai-setup class="px-2.5 py-1 rounded-lg text-[10.5px] font-bold bg-amber-600 hover:bg-amber-500 text-white cursor-pointer">⚡ Open AI Settings</button>` : ''}
+                ${m.retryText ? `<button type="button" data-retry-msg="${idx}" class="px-2.5 py-1 rounded-lg text-[10.5px] font-bold bg-sky-600 hover:bg-sky-500 text-white cursor-pointer">↻ Retry</button>` : ''}
+              </div>
               <div class="mt-1.5 flex items-center justify-between gap-2 text-[9.5px] opacity-70">
                 <div class="flex items-center gap-1.5 min-w-0 truncate">
                   ${m.modelUsed ? `<span class="font-mono text-sky-600 dark:text-sky-400 truncate">${esc(m.modelUsed)}${m.tokensUsed ? ` • ${m.tokensUsed} tok` : ''}</span>` : '<span></span>'}
-                  ${m.from === 'agent' && !m.pending && !m.needsKey && m.modelUsed ? `<button type="button" data-save-msg="${idx}" class="px-1.5 py-0.5 rounded bg-slate-300/70 dark:bg-slate-700/80 hover:opacity-100 text-[9.5px] font-semibold cursor-pointer shrink-0">+ Task</button>` : ''}
+                  ${m.from === 'agent' && !m.pending && !m.needsKey && !m.isError && m.modelUsed ? `<button type="button" data-save-msg="${idx}" class="px-1.5 py-0.5 rounded bg-slate-300/70 dark:bg-slate-700/80 hover:opacity-100 text-[9.5px] font-semibold cursor-pointer shrink-0">+ Task</button>` : ''}
                 </div>
                 <span class="shrink-0">${esc(m.time || '')}</span>
               </div>
@@ -2967,6 +3312,13 @@
         `).join('');
         bindMarkdownCopyButtons(chatBox);
         chatBox.querySelectorAll('[data-open-ai-setup]').forEach(b => b.onclick = openAiSetupModal);
+        chatBox.querySelectorAll('[data-retry-msg]').forEach(b => b.onclick = () => {
+          const msg = msgs[Number(b.dataset.retryMsg)];
+          if (!msg?.retryText) return;
+          const retryVal = msg.retryText;
+          state.chats[emp.id] = msgs.filter((_, i) => i !== Number(b.dataset.retryMsg));
+          sendChat(emp.id, retryVal);
+        });
         chatBox.querySelectorAll('[data-save-msg]').forEach(b => b.onclick = () => {
           const msg = msgs[Number(b.dataset.saveMsg)];
           if (!msg) return;
@@ -3014,18 +3366,23 @@
             ${state.tasks.map(t => {
               const owner = getEmp(t.employeeId);
               const running = executingTaskIds.has(t.id);
+              const auditing = auditingTaskIds.has(t.id);
               const hasOut = Boolean(t.output && String(t.output).trim());
               return `
                 <div class="p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white/60 dark:bg-slate-900/60 space-y-1.5">
                   <div class="flex items-start justify-between gap-2">
-                    <span class="text-xs font-semibold leading-snug">${esc(t.title)}</span>
+                    <span class="text-xs font-semibold leading-snug select-text">${esc(t.title)}</span>
                     <button data-scycle="${esc(t.id)}" class="px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-800 text-[10px] font-semibold shrink-0 cursor-pointer">${esc(t.status.replace('_',' '))}</button>
                   </div>
                   <div class="flex items-center justify-between gap-2 text-[11px] text-slate-500">
-                    <span style="color:${owner.color}" class="font-semibold truncate">${esc(shortName(owner.name))}</span>
+                    <div class="flex items-center gap-1.5 min-w-0">
+                      <span style="color:${owner.color}" class="font-semibold truncate">${esc(shortName(owner.name))}</span>
+                      ${t.audit ? `<span class="text-[9.5px] font-bold px-1 rounded ${t.audit.passed ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300' : 'bg-amber-500/15 text-amber-700 dark:text-amber-300'}">${t.audit.totalScore}</span>` : ''}
+                      ${t.emailedAt ? `<span class="text-[10px]">📧</span>` : ''}
+                    </div>
                     <div class="flex items-center gap-1 shrink-0">
                       ${hasOut ? `<button data-qview="${esc(t.id)}" class="px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-700 dark:text-sky-300 text-[10px] font-semibold cursor-pointer">📄</button>` : ''}
-                      <button data-qrun="${esc(t.id)}" ${running ? 'disabled' : ''} class="px-1.5 py-0.5 rounded bg-emerald-600 text-white text-[10px] font-semibold cursor-pointer">${running ? '<span class="ai-spin">⏳</span>' : '▶ Run'}</button>
+                      <button data-qrun="${esc(t.id)}" ${running || auditing ? 'disabled' : ''} class="px-1.5 py-0.5 rounded bg-emerald-600 text-white text-[10px] font-semibold cursor-pointer">${running || auditing ? '<span class="ai-spin">⏳</span>' : '▶ Run'}</button>
                     </div>
                   </div>
                 </div>
@@ -3065,7 +3422,7 @@
           return;
         }
 
-        const historySnapshot = state.chats[empId].filter(m => !m.pending && !m.needsKey).slice(-12);
+        const historySnapshot = state.chats[empId].filter(m => !m.pending && !m.needsKey && !m.isError).slice(-12);
         state.chats[empId].push({ from: 'user', text: msg, time: nowTime() });
         const pendingMsg = { from: 'agent', text: '', pending: true, time: nowTime() };
         state.chats[empId].push(pendingMsg);
@@ -3092,15 +3449,17 @@
             const errObj = {
               from: 'agent',
               text: data.needsKey
-                ? `Real AI chat activate korte **AI Settings** e ekta API key (e.g., free Gemini API key) add koro!`
+                ? `Real AI chat activate korte **AI Settings** e ekta API key (e.g., Gemini API key) add koro!`
                 : `Oops! AI error: ${data.error || `HTTP ${resp.status}`}`,
               needsKey: Boolean(data.needsKey),
+              isError: !data.needsKey,
+              retryText: data.needsKey ? '' : msg,
               time: nowTime()
             };
             if (idx >= 0) state.chats[empId][idx] = errObj;
             else state.chats[empId].push(errObj);
             emp.activity = 'typing';
-            emp.headline = 'Waiting for AI key';
+            emp.headline = data.needsKey ? 'Waiting for AI key' : 'Ready';
           } else {
             const replyObj = {
               from: 'agent',
@@ -3120,8 +3479,10 @@
           const idx = state.chats[empId].indexOf(pendingMsg);
           const errObj = {
             from: 'agent',
-            text: `Network error calling \`/api/chat\`: ${err.message}. Live Vercel URL-e open koro or API key check koro.`,
-            needsKey: true,
+            text: `Network error calling \`/api/chat\`: ${err.message}. Internet check kore abar Retry dao.`,
+            needsKey: false,
+            isError: true,
+            retryText: msg,
             time: nowTime()
           };
           if (idx >= 0) state.chats[empId][idx] = errObj;
@@ -3167,7 +3528,7 @@
                       <div class="space-y-2.5">
                         <div class="flex items-start justify-between gap-2">
                           <div class="flex items-center gap-3 min-w-0">
-                            <div class="w-10 h-10 rounded-full flex items-center justify-center text-white text-xs font-extrabold shrink-0 shadow" style="background:${e.color}">${esc(e.name.split(' ').map(w => w[0]).slice(0, 2).join(''))}</div>
+                            <div class="w-10 h-10 rounded-full flex items-center justify-center text-white text-xs font-extrabold shrink-0 shadow" style="background:${e.color}">${esc(initials(e.name))}</div>
                             <div class="min-w-0">
                               <div class="font-bold text-sm text-white truncate">${esc(e.name)}</div>
                               <div class="text-xs text-zinc-400 truncate">${esc(e.role)}</div>
@@ -3197,12 +3558,16 @@
         root.querySelectorAll('[data-dept-hire]').forEach(b => b.onclick = () => openEmployeeModal(null, { zone: b.dataset.deptHire }));
         root.querySelectorAll('[data-dept-fire]').forEach(b => b.onclick = () => {
           const zid = b.dataset.deptFire;
-          const cnt = state.employees.filter(e => e.zone === zid).length;
-          if (!cnt) return;
-          if (state.employees.length - cnt < 1) { toast('At least 1 AI employee must stay!', 'warn'); return; }
+          const removedIds = new Set(state.employees.filter(e => e.zone === zid).map(e => e.id));
+          if (!removedIds.size) return;
+          if (state.employees.length - removedIds.size < 1) { toast('At least 1 AI employee must stay!', 'warn'); return; }
           state.employees = state.employees.filter(e => e.zone !== zid);
-          if (!state.employees.some(e => e.id === state.selectedEmployeeId)) state.selectedEmployeeId = state.employees[0].id;
-          logActivity(state.employees[0].id, `Cleared ${cnt} staff from ${getZone(zid).short}`);
+          const fallback = state.employees[0];
+          state.tasks.forEach(t => { if (removedIds.has(t.employeeId)) { t.employeeId = fallback.id; t.zone = fallback.zone; } });
+          state.approvals.forEach(a => { if (removedIds.has(a.employeeId)) a.employeeId = fallback.id; });
+          state.projects.forEach(p => { if (removedIds.has(p.ownerId)) { p.ownerId = fallback.id; p.zone = fallback.zone; } });
+          if (!state.employees.some(e => e.id === state.selectedEmployeeId)) state.selectedEmployeeId = fallback.id;
+          logActivity(fallback.id, `Cleared ${removedIds.size} staff from ${getZone(zid).short}`);
           saveState(); syncAllEmployeeMeshes(); renderAll();
           toast(`Let the ${getZone(zid).short} team go`, 'warn');
         });
@@ -3241,7 +3606,7 @@
         }).join('');
 
         // Employee workload bars
-        const maxEmpT = Math.max(1, ...state.employees.map(e => state.tasks.filter(t => t.employeeId === e.id).length));
+        const maxEmpT = Math.max(1, ...state.employees.map(e => state.tasks.filter(t => t.employeeId === e.id && t.status !== 'done').length));
         document.getElementById('dist-emp-bars').innerHTML = state.employees.map(e => {
           const cnt = state.tasks.filter(t => t.employeeId === e.id && t.status !== 'done').length;
           const pct = Math.round((cnt / maxEmpT) * 100);
@@ -3298,15 +3663,17 @@
       function renderDashboardTab() {
         const working = state.employees.filter(e => e.activity === 'typing' || e.activity === 'review' || e.activity === 'thinking').length;
         const onBreak = state.employees.filter(e => e.activity === 'coffee' || e.activity === 'resting').length;
+        const auditedCount = state.tasks.filter(t => t.audit?.rounds?.length === 10).length;
+        const emailedCount = state.tasks.filter(t => t.emailedAt).length;
         const openTasks = state.tasks.filter(t => t.status !== 'done').length;
         const doneTasks = state.tasks.filter(t => t.status === 'done').length;
         const pendingApp = state.approvals.filter(a => a.status === 'pending').length;
 
         document.getElementById('kpi-grid').innerHTML = [
           { label: 'Active AI Staff', val: `${working} / ${state.employees.length}`, sub: `${onBreak} taking coffee/rest break`, col: '#10b981' },
-          { label: 'Open Tasks', val: openTasks, sub: `${doneTasks} completed`, col: '#0ea5e9' },
-          { label: 'Pending Approvals', val: pendingApp, sub: 'Awaiting CEO sign-off', col: '#f59e0b' },
-          { label: 'Tracked Projects', val: state.projects.length, sub: 'Live pipeline board', col: '#6366f1' }
+          { label: 'Open Tasks', val: openTasks, sub: `${doneTasks} completed • ${state.tasks.filter(t => t.output).length} deliverables`, col: '#0ea5e9' },
+          { label: '10x CEO Audited', val: auditedCount, sub: `${emailedCount} emailed to main inbox`, col: '#8b5cf6' },
+          { label: 'Pending Approvals', val: pendingApp, sub: `${state.projects.length} tracked projects`, col: '#f59e0b' }
         ].map(k => `
           <div class="studio-modal rounded-2xl p-4 space-y-1">
             <div class="flex items-center justify-between text-xs text-zinc-400">
@@ -3326,22 +3693,30 @@
             <div class="space-y-1">
               <div class="flex items-center justify-between text-xs">
                 <span class="font-semibold text-zinc-100 inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full" style="background:${z.color}"></span>${esc(z.name)}</span>
-                <span class="text-zinc-400">${empC} staff • ${taskC} tasks</span>
+                <span class="text-zinc-400">${empC} staff • ${taskC} ${taskC === 1 ? 'task' : 'tasks'}</span>
               </div>
               <div class="h-2 rounded-full bg-zinc-800 overflow-hidden">
-                <div class="h-full rounded-full" style="width:${Math.max(10, Math.round((taskC / totalT) * 100))}%;background:${z.color}"></div>
+                <div class="h-full rounded-full" style="width:${taskC ? Math.max(10, Math.round((taskC / totalT) * 100)) : 0}%;background:${z.color}"></div>
               </div>
             </div>
           `;
         }).join('');
 
+        const aiLive = Boolean(aiStatus.ready || hasAnyLocalKey());
+        const mailLive = Boolean(aiStatus.emailReady);
+        const zoneStat = (zoneId) => {
+          const ts = state.tasks.filter(t => t.zone === zoneId);
+          const rev = ts.filter(t => t.status === 'review').length;
+          const done = ts.filter(t => t.status === 'done').length;
+          return rev ? { s: `${rev} review`, c: '#f59e0b' } : done === ts.length && ts.length ? { s: 'All done', c: '#10b981' } : { s: `${ts.length - done} active`, c: '#0ea5e9' };
+        };
         const channels = [
-          { name: 'Google Drive & Docs', owner: 'Zarin Tasnim', status: 'Synced', col: '#10b981' },
-          { name: 'ORCID / Scholar / RG', owner: 'Nafisa Karim', status: 'Review Pending', col: '#f59e0b' },
-          { name: 'GitHub & Vercel', owner: 'Raisa Chowdhury', status: 'Staging Ready', col: '#0ea5e9' },
-          { name: 'ESP32 Hardware Lab', owner: 'Farhan Sadik', status: 'Active Debug', col: '#10b981' },
-          { name: 'MSc/PhD Applications', owner: 'Maliha Rahman', status: 'Draft Ready', col: '#f59e0b' },
-          { name: 'e-Portfolio & LinkedIn', owner: 'Arafat Hossain', status: 'Updated', col: '#0ea5e9' }
+          { name: 'AI Engine (Gemini / LLM)', owner: 'System Core', status: aiLive ? 'Live' : 'Key Needed', col: aiLive ? '#10b981' : '#f59e0b' },
+          { name: 'Gmail SMTP (→ aiub58muhib)', owner: 'aiub.muhib@gmail.com', status: mailLive ? 'Connected' : 'Setup Needed', col: mailLive ? '#10b981' : '#f59e0b' },
+          { name: 'Research / ORCID / IEEE', owner: 'Tahmid & Nafisa', status: zoneStat('research').s, col: zoneStat('research').c },
+          { name: 'Tech / SHAMS AI / ESP32', owner: 'Raisa & Farhan', status: zoneStat('tech').s, col: zoneStat('tech').c },
+          { name: 'EEE / MSc/PhD Roadmap', owner: 'Samiul & Maliha', status: zoneStat('academic').s, col: zoneStat('academic').c },
+          { name: 'e-Portfolio & LinkedIn', owner: 'Arafat Hossain', status: zoneStat('creative').s, col: zoneStat('creative').c }
         ];
         document.getElementById('profile-health').innerHTML = channels.map(c => `
           <div class="p-3 rounded-xl border border-zinc-800 bg-zinc-900/70 space-y-1">
@@ -3350,8 +3725,8 @@
               <span class="w-2 h-2 rounded-full shrink-0" style="background:${c.col}"></span>
             </div>
             <div class="text-[11px] flex items-center justify-between text-zinc-400">
-              <span>${esc(c.owner)}</span>
-              <span class="font-semibold text-zinc-200">${esc(c.status)}</span>
+              <span class="truncate">${esc(c.owner)}</span>
+              <span class="font-semibold text-zinc-200 shrink-0">${esc(c.status)}</span>
             </div>
           </div>
         `).join('');
@@ -3375,13 +3750,16 @@
         const empSel = document.getElementById('task-filter-emp');
         const cur = empSel.value || 'all';
         empSel.innerHTML = `<option value="all">All employees</option>` + state.employees.map(e => `<option value="${esc(e.id)}">${esc(e.name)}</option>`).join('');
-        empSel.value = cur;
+        empSel.value = (cur === 'all' || state.employees.some(e => e.id === cur)) ? cur : 'all';
         const q = (document.getElementById('task-search').value || '').toLowerCase();
         const fSt = document.getElementById('task-filter-status').value;
         const filtered = state.tasks.filter(t => {
           if (empSel.value !== 'all' && t.employeeId !== empSel.value) return false;
           if (fSt !== 'all' && t.status !== fSt) return false;
-          if (q && !t.title.toLowerCase().includes(q) && !(t.project || '').toLowerCase().includes(q)) return false;
+          if (q) {
+            const ownerName = getEmp(t.employeeId)?.name?.toLowerCase() || '';
+            if (!t.title.toLowerCase().includes(q) && !(t.project || '').toLowerCase().includes(q) && !ownerName.includes(q)) return false;
+          }
           return true;
         });
 
@@ -3399,14 +3777,25 @@
                   const owner = getEmp(t.employeeId);
                   const mdl = getModel(t.model);
                   const running = executingTaskIds.has(t.id);
+                  const auditing = auditingTaskIds.has(t.id);
                   const hasOut = Boolean(t.output && String(t.output).trim());
+                  const score = t.audit?.totalScore;
                   return `
-                    <div class="p-3 rounded-xl border ${running ? 'border-sky-500/60 bg-sky-950/25' : 'border-zinc-800 bg-zinc-900/80'} space-y-2">
+                    <div class="p-3 rounded-xl border ${running || auditing ? 'border-sky-500/60 bg-sky-950/25' : 'border-zinc-800 bg-zinc-900/80'} space-y-2">
                       <div class="flex items-start justify-between gap-2">
                         <div class="text-xs font-semibold text-zinc-100 leading-snug">${esc(t.title)}</div>
-                        <button data-del-task="${esc(t.id)}" class="text-zinc-500 hover:text-rose-400 text-xs cursor-pointer">✕</button>
+                        <div class="flex items-center gap-1 shrink-0">
+                          <button data-edit-task="${esc(t.id)}" title="Edit task" class="text-zinc-500 hover:text-sky-400 text-[11px] cursor-pointer">✎</button>
+                          <button data-del-task="${esc(t.id)}" title="Delete task" class="text-zinc-500 hover:text-rose-400 text-xs cursor-pointer">✕</button>
+                        </div>
                       </div>
                       ${t.rationale ? `<div class="text-[10.5px] text-zinc-400 italic leading-snug">💡 ${esc(t.rationale)}</div>` : ''}
+                      ${(score !== undefined || t.emailedAt) ? `
+                        <div class="flex flex-wrap items-center gap-1 text-[10px]">
+                          ${score !== undefined ? `<span class="px-1.5 py-0.5 rounded font-bold ${t.audit?.passed ? 'bg-emerald-500/20 text-emerald-300' : 'bg-amber-500/20 text-amber-300'}">🛡️ ${score}/100</span>` : ''}
+                          ${t.emailedAt ? `<span class="px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-300 font-semibold">📧 Sent ${esc(t.emailedAt)}</span>` : ''}
+                        </div>
+                      ` : ''}
                       <div class="flex items-center justify-between text-[10.5px]">
                         <span class="px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-300 truncate max-w-[130px]">${esc(t.project || 'General')}</span>
                         <span class="font-semibold shrink-0" style="color:${mdl.color}">${esc(t.modelUsed || mdl.short)}</span>
@@ -3415,10 +3804,10 @@
                         <span class="font-semibold truncate" style="color:${owner.color}">${esc(shortName(owner.name))}</span>
                         <div class="flex items-center gap-1">
                           ${hasOut ? `<button data-view-task="${esc(t.id)}" class="px-2 py-0.5 rounded-lg bg-sky-600/20 hover:bg-sky-600/30 border border-sky-500/35 text-sky-300 cursor-pointer font-semibold">📄 Output</button>` : ''}
-                          <button data-run-task="${esc(t.id)}" ${running ? 'disabled' : ''} class="px-2 py-0.5 rounded-lg ${running ? 'bg-sky-600/40 text-sky-200' : 'bg-emerald-600 hover:bg-emerald-500 text-white'} cursor-pointer font-semibold">
-                            ${running ? '<span class="ai-spin">⏳</span> Run...' : (hasOut ? '🔄' : '▶ Run')}
+                          <button data-run-task="${esc(t.id)}" ${running || auditing ? 'disabled' : ''} class="px-2 py-0.5 rounded-lg ${running || auditing ? 'bg-sky-600/40 text-sky-200' : 'bg-emerald-600 hover:bg-emerald-500 text-white'} cursor-pointer font-semibold">
+                            ${running ? '<span class="ai-spin">⏳</span> AI...' : auditing ? '<span class="ai-spin">🛡️</span> Audit...' : (hasOut ? '🔄' : '▶ Run')}
                           </button>
-                          <button data-cycle-task="${esc(t.id)}" class="px-2 py-0.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 cursor-pointer font-semibold">→</button>
+                          <button data-cycle-task="${esc(t.id)}" title="Move status" class="px-2 py-0.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 cursor-pointer font-semibold">→</button>
                         </div>
                       </div>
                     </div>
@@ -3428,6 +3817,10 @@
             </div>
           `;
         }).join('');
+        board.querySelectorAll('[data-edit-task]').forEach(b => b.onclick = () => {
+          const t = state.tasks.find(x => x.id === b.dataset.editTask);
+          if (t) openTaskModal(t.employeeId, t);
+        });
         board.querySelectorAll('[data-view-task]').forEach(b => b.onclick = () => {
           const t = state.tasks.find(x => x.id === b.dataset.viewTask);
           if (t) openDeliverableModal(t);
@@ -3435,7 +3828,9 @@
         board.querySelectorAll('[data-run-task]').forEach(b => b.onclick = () => executeTaskWithAI(b.dataset.runTask));
         board.querySelectorAll('[data-cycle-task]').forEach(b => b.onclick = () => cycleTaskStatus(b.dataset.cycleTask));
         board.querySelectorAll('[data-del-task]').forEach(b => b.onclick = () => {
-          state.tasks = state.tasks.filter(t => t.id !== b.dataset.delTask);
+          const delId = b.dataset.delTask;
+          state.tasks = state.tasks.filter(t => t.id !== delId);
+          state.approvals = state.approvals.filter(a => a.taskId !== delId);
           saveState(); renderAll(); toast('Task deleted');
         });
       }
@@ -3457,8 +3852,17 @@
                     <div class="text-xs text-zinc-400 truncate">${esc(emp.name)} • ${esc(a.channel)} • ${esc(a.time)}</div>
                   </div>
                 </div>
-                <span class="px-2 py-0.5 rounded-full text-[11px] font-bold uppercase shrink-0 ${a.status === 'approved' ? 'bg-emerald-500/20 text-emerald-400' : a.status === 'changes' ? 'bg-rose-500/20 text-rose-400' : 'bg-amber-500/20 text-amber-400'}">${esc(a.status)}</span>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <span class="px-2 py-0.5 rounded-full text-[11px] font-bold uppercase ${a.status === 'approved' ? 'bg-emerald-500/20 text-emerald-400' : a.status === 'changes' ? 'bg-rose-500/20 text-rose-400' : 'bg-amber-500/20 text-amber-400'}">${esc(a.status)}</span>
+                  <button data-del-app="${esc(a.id)}" title="Delete approval" class="text-zinc-500 hover:text-rose-400 text-xs cursor-pointer px-1">✕</button>
+                </div>
               </div>
+              ${linkedTask?.audit ? `
+                <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
+                  <span class="px-2 py-0.5 rounded-full font-bold ${linkedTask.audit.passed ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/35' : 'bg-amber-500/15 text-amber-300 border border-amber-500/35'}">🛡️ 10x CEO Audit: ${linkedTask.audit.totalScore}/100</span>
+                  ${linkedTask.emailedAt ? `<span class="px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-300 border border-sky-500/35 font-semibold">📧 Emailed ${esc(linkedTask.emailedAt)}</span>` : ''}
+                </div>
+              ` : ''}
               <p class="text-xs text-zinc-300 leading-relaxed">${esc(a.summary)}</p>
               <div class="flex flex-wrap gap-2">
                 ${linkedTask && linkedTask.output ? `
@@ -3473,7 +3877,11 @@
               </div>
             </div>
           `;
-        }).join('');
+        }).join('') || `<div class="studio-modal rounded-2xl p-6 text-center text-xs text-zinc-400 col-span-full">No approvals waiting right now.</div>`;
+        root.querySelectorAll('[data-del-app]').forEach(b => b.onclick = () => {
+          state.approvals = state.approvals.filter(x => x.id !== b.dataset.delApp);
+          saveState(); renderAll(); toast('Approval removed');
+        });
         root.querySelectorAll('[data-view-deliv]').forEach(b => b.onclick = () => {
           const t = state.tasks.find(x => x.id === b.dataset.viewDeliv);
           if (t) openDeliverableModal(t);
@@ -3512,16 +3920,17 @@
           return `
             <div class="studio-modal rounded-2xl p-4 space-y-3">
               <div class="flex flex-wrap items-center justify-between gap-2">
-                <div class="flex items-center gap-2.5">
-                  <div class="w-8 h-8 rounded-lg flex items-center justify-center text-white text-xs font-bold" style="background:${z.color}">${esc(p.name[0])}</div>
-                  <div>
-                    <div class="font-bold text-sm text-white">${esc(p.name)}</div>
-                    <div class="text-xs text-zinc-400">Lead: ${esc(owner.name)} • ${esc(p.note)}</div>
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <div class="w-8 h-8 rounded-lg flex items-center justify-center text-white text-xs font-bold shrink-0" style="background:${z.color}">${esc((p.name || 'P')[0])}</div>
+                  <div class="min-w-0">
+                    <div class="font-bold text-sm text-white truncate">${esc(p.name)}</div>
+                    <div class="text-xs text-zinc-400 truncate">Lead: ${esc(owner.name)} • ${esc(p.note)}</div>
                   </div>
                 </div>
-                <div class="flex items-center gap-1.5">
+                <div class="flex items-center gap-1.5 shrink-0">
                   <button data-proj-step="-1" data-proj-id="${esc(p.id)}" class="px-2.5 py-1 rounded-xl text-xs bg-zinc-800 hover:bg-zinc-700 text-zinc-200 cursor-pointer">← Prev</button>
                   <button data-proj-step="1" data-proj-id="${esc(p.id)}" class="px-2.5 py-1 rounded-xl text-xs font-semibold bg-emerald-600 text-white cursor-pointer">Advance →</button>
+                  <button data-del-proj="${esc(p.id)}" title="Delete project" class="px-2 py-1 rounded-xl text-xs text-zinc-500 hover:text-rose-400 cursor-pointer">✕</button>
                 </div>
               </div>
               <div class="grid grid-cols-3 sm:grid-cols-6 gap-1.5">
@@ -3532,7 +3941,11 @@
               </div>
             </div>
           `;
-        }).join('');
+        }).join('') || `<div class="studio-modal rounded-2xl p-6 text-center text-xs text-zinc-400">No projects yet — click + New Project.</div>`;
+        root.querySelectorAll('[data-del-proj]').forEach(b => b.onclick = () => {
+          state.projects = state.projects.filter(x => x.id !== b.dataset.delProj);
+          saveState(); renderAll(); toast('Project removed');
+        });
         root.querySelectorAll('[data-proj-step]').forEach(b => b.onclick = () => {
           const p = state.projects.find(x => x.id === b.dataset.projId); if (!p) return;
           p.stage = Math.max(0, Math.min(PIPELINE_STAGES.length - 1, p.stage + Number(b.dataset.projStep)));
@@ -3656,20 +4069,30 @@
           modalCard.querySelectorAll('[data-rm-sk]').forEach(b => b.onclick = () => {
             tempSkills.splice(Number(b.dataset.rmSk), 1); renderModalBody();
           });
-          modalCard.querySelector('#btn-add-skill').onclick = () => {
-            const v = modalCard.querySelector('#new-skill-inp').value.trim();
+          const addSkillAction = () => {
+            const inp = modalCard.querySelector('#new-skill-inp');
+            const v = inp.value.trim();
             if (v && tempSkills.length < 6 && !tempSkills.includes(v)) { tempSkills.push(v); renderModalBody(); }
           };
+          modalCard.querySelector('#btn-add-skill').onclick = addSkillAction;
+          modalCard.querySelector('#new-skill-inp').addEventListener('keydown', (ev) => {
+            if (ev.key === 'Enter') { ev.preventDefault(); addSkillAction(); }
+          });
 
           const fireBtn = modalCard.querySelector('#m-fire-btn');
           if (fireBtn) {
             fireBtn.onclick = () => {
               if (!confirmFire) { confirmFire = true; fireBtn.textContent = 'Yes, let them go'; fireBtn.className = 'px-3.5 py-2 rounded-xl text-xs font-semibold bg-rose-600 hover:bg-rose-500 text-white cursor-pointer'; return; }
               state.employees = state.employees.filter(e => e.id !== existing.id);
-              if (state.selectedEmployeeId === existing.id) state.selectedEmployeeId = state.employees[0].id;
-              logActivity(state.employees[0].id, `Let ${existing.name} go & removed 3D desk`);
+              const fallbackEmp = state.employees[0];
+              let reassigned = 0;
+              state.tasks.forEach(t => { if (t.employeeId === existing.id) { t.employeeId = fallbackEmp.id; t.zone = fallbackEmp.zone; reassigned++; } });
+              state.approvals.forEach(a => { if (a.employeeId === existing.id) a.employeeId = fallbackEmp.id; });
+              state.projects.forEach(p => { if (p.ownerId === existing.id) { p.ownerId = fallbackEmp.id; p.zone = fallbackEmp.zone; } });
+              if (state.selectedEmployeeId === existing.id) state.selectedEmployeeId = fallbackEmp.id;
+              logActivity(fallbackEmp.id, `Let ${existing.name} go${reassigned ? ` (reassigned ${reassigned} task(s))` : ''}`);
               saveState(); syncAllEmployeeMeshes(); closeModal(); renderAll();
-              toast(`${existing.name} left the studio`, 'warn');
+              toast(`${existing.name} left the studio${reassigned ? ` • ${reassigned} task(s) reassigned to ${shortName(fallbackEmp.name)}` : ''}`, 'warn');
             };
           }
 
@@ -3681,8 +4104,10 @@
             if (isEdit) {
               existing.name = fd.get('name').trim();
               existing.role = fd.get('role').trim();
-              existing.gender = gender;
-              existing.hairStyle = gender === 'female' ? 'long' : 'short';
+              if (existing.gender !== gender) {
+                existing.gender = gender;
+                existing.hairStyle = gender === 'female' ? 'long' : 'short';
+              }
               if (existing.zone !== zone) existing.seatIdx = state.employees.filter(x => x.zone === zone && x.id !== existing.id).length;
               existing.zone = zone;
               existing.color = fd.get('color') || existing.color;
@@ -3720,18 +4145,23 @@
         renderModalBody();
       }
 
-      function openTaskModal(defaultEmpId) {
-        const empId = defaultEmpId || state.selectedEmployeeId || state.employees[0].id;
+      function openTaskModal(defaultEmpId, editTask = null) {
+        const isEdit = Boolean(editTask);
+        const empId = editTask?.employeeId || defaultEmpId || state.selectedEmployeeId || state.employees[0].id;
         const empDefault = getEmp(empId);
         openModal(`
           <div class="flex items-center justify-between border-b border-zinc-800 pb-3">
-            <h3 class="font-bold text-base text-white">Assign New Task</h3>
+            <h3 class="font-bold text-base text-white">${isEdit ? 'Edit Task' : 'Assign New Task'}</h3>
             <button data-close class="w-8 h-8 rounded-lg bg-zinc-800 text-zinc-300 cursor-pointer">✕</button>
           </div>
           <form id="m-task-form" class="space-y-3">
             <div>
               <label class="block text-[11px] font-semibold text-zinc-400 mb-1">Task Title</label>
-              <input name="title" required placeholder="e.g., Draft IEEE methodology section for Solar TinyML paper" class="w-full px-3 py-2 rounded-xl text-xs bg-zinc-900 border border-zinc-700 text-zinc-100"/>
+              <input name="title" required value="${esc(editTask?.title || '')}" placeholder="e.g., Draft IEEE methodology section for Solar TinyML paper" class="w-full px-3 py-2 rounded-xl text-xs bg-zinc-900 border border-zinc-700 text-zinc-100"/>
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-zinc-400 mb-1">Detailed Instructions / Data Context (optional)</label>
+              <textarea name="notes" rows="2" placeholder="Paste dataset stats, constraints, pin numbers, target university, or word limit..." class="w-full px-3 py-2 rounded-xl text-xs bg-zinc-900 border border-zinc-700 text-zinc-100">${esc(editTask?.notes || '')}</textarea>
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
@@ -3743,31 +4173,33 @@
               <div>
                 <label class="block text-[11px] font-semibold text-zinc-400 mb-1">AI Model</label>
                 <select name="model" class="w-full px-3 py-2 rounded-xl text-xs bg-zinc-900 border border-zinc-700 text-zinc-100">
-                  ${Object.values(AI_MODELS).map(m => `<option value="${m.id}" ${empDefault.model === m.id ? 'selected' : ''}>${esc(m.label)}</option>`).join('')}
+                  ${Object.values(AI_MODELS).map(m => `<option value="${m.id}" ${(editTask?.model || empDefault.model) === m.id ? 'selected' : ''}>${esc(m.label)}</option>`).join('')}
                 </select>
               </div>
             </div>
             <div class="grid grid-cols-2 gap-3">
               <div>
                 <label class="block text-[11px] font-semibold text-zinc-400 mb-1">Project</label>
-                <input name="project" value="SHAMS AI" class="w-full px-3 py-2 rounded-xl text-xs bg-zinc-900 border border-zinc-700 text-zinc-100"/>
+                <input name="project" value="${esc(editTask?.project || 'SHAMS AI')}" class="w-full px-3 py-2 rounded-xl text-xs bg-zinc-900 border border-zinc-700 text-zinc-100"/>
               </div>
               <div>
                 <label class="block text-[11px] font-semibold text-zinc-400 mb-1">Priority</label>
                 <select name="priority" class="w-full px-3 py-2 rounded-xl text-xs bg-zinc-900 border border-zinc-700 text-zinc-100">
-                  <option value="high">High</option>
-                  <option value="medium" selected>Medium</option>
-                  <option value="low">Low</option>
+                  <option value="high" ${editTask?.priority === 'high' ? 'selected' : ''}>High</option>
+                  <option value="medium" ${!editTask || editTask?.priority === 'medium' ? 'selected' : ''}>Medium</option>
+                  <option value="low" ${editTask?.priority === 'low' ? 'selected' : ''}>Low</option>
                 </select>
               </div>
             </div>
-            <label class="flex items-center gap-2 text-xs text-zinc-200 bg-zinc-900/70 border border-zinc-800 px-3 py-2 rounded-xl cursor-pointer">
-              <input name="runNow" type="checkbox" ${aiStatus.ready || hasAnyLocalKey() ? 'checked' : ''} class="accent-emerald-500"/>
-              <span>▶ Run with AI immediately after assigning</span>
-            </label>
+            ${!isEdit ? `
+              <label class="flex items-center gap-2 text-xs text-zinc-200 bg-zinc-900/70 border border-zinc-800 px-3 py-2 rounded-xl cursor-pointer">
+                <input name="runNow" type="checkbox" ${aiStatus.ready || hasAnyLocalKey() ? 'checked' : ''} class="accent-emerald-500"/>
+                <span>▶ Run with AI → 10x CEO Audit ${state.autoEmailAfterAudit ? '→ Email' : ''}</span>
+              </label>
+            ` : ''}
             <div class="flex justify-end gap-2 pt-2">
               <button type="button" data-close class="px-3 py-2 rounded-xl text-xs bg-zinc-800 text-zinc-300 cursor-pointer">Cancel</button>
-              <button type="submit" class="px-4 py-2 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white cursor-pointer">Assign &amp; Start</button>
+              <button type="submit" class="px-4 py-2 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white cursor-pointer">${isEdit ? 'Save Task' : 'Assign & Start'}</button>
             </div>
           </form>
         `);
@@ -3775,12 +4207,30 @@
           e.preventDefault();
           const fd = new FormData(e.target);
           const emp = getEmp(fd.get('employeeId'));
-          const title = fd.get('title').trim();
+          const title = String(fd.get('title') || '').trim();
+          const notes = String(fd.get('notes') || '').trim();
           const model = fd.get('model') || emp.model;
+          const project = String(fd.get('project') || '').trim() || 'General';
+          const priority = fd.get('priority') || 'medium';
+
+          if (isEdit) {
+            editTask.title = title;
+            editTask.notes = notes;
+            editTask.employeeId = emp.id;
+            editTask.zone = emp.zone;
+            editTask.model = model;
+            editTask.project = project;
+            editTask.priority = priority;
+            logActivity(emp.id, `Updated task: "${title.slice(0, 44)}"`);
+            saveState(); closeModal(); renderAll();
+            toast('Task updated!', 'success');
+            return;
+          }
+
           const runNow = fd.get('runNow') === 'on';
           const newTask = {
-            id: uid('t'), title, employeeId: emp.id, zone: emp.zone, model,
-            priority: fd.get('priority'), status: 'in_progress', project: fd.get('project').trim() || 'General', estTokens: +(5 + Math.random() * 12).toFixed(1)
+            id: uid('t'), title, notes, employeeId: emp.id, zone: emp.zone, model,
+            priority, status: 'in_progress', project, estTokens: +(5 + Math.random() * 12).toFixed(1)
           };
           state.tasks.unshift(newTask);
           emp.activity = 'typing'; emp.headline = title.slice(0, 28);
@@ -3870,10 +4320,21 @@
           const r = new FileReader();
           r.onload = () => {
             try {
-              state = Object.assign(clone(DEFAULT_STATE), JSON.parse(r.result));
+              const rawObj = JSON.parse(r.result);
+              if (!rawObj || typeof rawObj !== 'object' || !Array.isArray(rawObj.employees) || !rawObj.employees.length) {
+                throw new Error('Missing valid employees array');
+              }
+              const merged = Object.assign(clone(DEFAULT_STATE), rawObj);
+              merged.tasks = Array.isArray(merged.tasks) ? merged.tasks : [];
+              merged.approvals = Array.isArray(merged.approvals) ? merged.approvals : [];
+              merged.projects = Array.isArray(merged.projects) ? merged.projects : [];
+              merged.activity = Array.isArray(merged.activity) ? merged.activity : [];
+              merged.chats = (merged.chats && typeof merged.chats === 'object') ? merged.chats : {};
+              if (!merged.employees.some(emp => emp.id === merged.selectedEmployeeId)) merged.selectedEmployeeId = merged.employees[0].id;
+              state = merged;
               saveState(); syncAllEmployeeMeshes(); applyLightingTheme(); closeModal(); renderAll();
               toast('Studio backup imported!', 'success');
-            } catch { toast('Invalid JSON file', 'warn'); }
+            } catch (err) { toast(`Invalid backup JSON: ${err.message}`, 'warn'); }
           };
           r.readAsText(f);
         };
@@ -3896,6 +4357,9 @@
       }
 
       // ================= EVENT BINDINGS =================
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && !modalRoot.classList.contains('hidden')) closeModal();
+      });
       document.getElementById('btn-ai-setup').onclick = openAiSetupModal;
       document.getElementById('btn-run-all-tasks').onclick = runAllPendingTasks;
       document.getElementById('btn-theme').onclick = () => { state.darkMode = !state.darkMode; saveState(); applyLightingTheme(); };

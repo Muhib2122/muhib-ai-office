@@ -6,6 +6,16 @@ module.exports = async function handler(req, res) {
     return res.status(405).json({ error: 'Method not allowed' });
   }
   const status = getProviderStatus(req);
-  const ready = Object.values(status).some(Boolean);
-  return res.status(200).json({ ready, status });
+  const aiReady = Boolean(
+    status.serverGemini || status.serverOpenai || status.serverAnthropic ||
+    status.serverGateway || status.vercelOidc ||
+    status.clientGemini || status.clientOpenai || status.clientAnthropic || status.clientGateway
+  );
+  return res.status(200).json({
+    ready: aiReady,
+    emailReady: Boolean(status.emailConfigured),
+    emailFrom: status.emailFrom,
+    emailTo: status.emailTo,
+    status
+  });
 };
