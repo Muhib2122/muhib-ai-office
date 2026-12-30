@@ -2107,7 +2107,7 @@
       let aiStatus = {
         ready: false,
         emailReady: false,
-        emailFrom: 'aiub.muhib@gmail.com',
+        emailFrom: 'aiub58muhib@gmail.com',
         emailTo: 'aiub58muhib@gmail.com',
         status: {},
         checked: false
@@ -2191,7 +2191,7 @@
           aiStatus = {
             ready: Boolean(data.ready),
             emailReady: Boolean(data.emailReady),
-            emailFrom: data.emailFrom || 'aiub.muhib@gmail.com',
+            emailFrom: data.emailFrom || 'aiub58muhib@gmail.com',
             emailTo: data.emailTo || 'aiub58muhib@gmail.com',
             status: data.status || {},
             checked: true
@@ -2392,7 +2392,7 @@
             </label>
             ${!aiStatus.emailReady ? `
               <div class="p-2.5 rounded-lg bg-amber-500/10 border border-amber-500/30 text-[10.5px] text-amber-200 leading-relaxed space-y-1">
-                <div><strong>SMTP Setup Needed (1-time):</strong> Add <code>SMTP_USER</code>=<code>aiub.muhib@gmail.com</code> and <code>SMTP_PASS</code> (16-char Google App Password) in Vercel Env Vars, then redeploy.</div>
+                <div><strong>SMTP Setup Needed (1-time):</strong> Add <code>SMTP_USER</code>=<code>aiub58muhib@gmail.com</code> and <code>SMTP_PASS</code> (16-char Google App Password) in Vercel Env Vars, then redeploy.</div>
                 <div class="flex flex-wrap gap-3 pt-0.5">
                   <a href="https://myaccount.google.com/apppasswords" target="_blank" rel="noopener noreferrer" class="text-sky-300 underline font-semibold">1. Create App Password →</a>
                   <a href="https://vercel.com/muhib2122s-projects/muhib-ai-office/settings/environment-variables" target="_blank" rel="noopener noreferrer" class="text-sky-300 underline font-semibold">2. Add to Vercel Env →</a>
@@ -3712,7 +3712,7 @@
         };
         const channels = [
           { name: 'AI Engine (Gemini / LLM)', owner: 'System Core', status: aiLive ? 'Live' : 'Key Needed', col: aiLive ? '#10b981' : '#f59e0b' },
-          { name: 'Gmail SMTP (→ aiub58muhib)', owner: 'aiub.muhib@gmail.com', status: mailLive ? 'Connected' : 'Setup Needed', col: mailLive ? '#10b981' : '#f59e0b' },
+          { name: 'Gmail SMTP (→ aiub58muhib)', owner: 'aiub58muhib@gmail.com', status: mailLive ? 'Connected' : 'Setup Needed', col: mailLive ? '#10b981' : '#f59e0b' },
           { name: 'Research / ORCID / IEEE', owner: 'Tahmid & Nafisa', status: zoneStat('research').s, col: zoneStat('research').c },
           { name: 'Tech / SHAMS AI / ESP32', owner: 'Raisa & Farhan', status: zoneStat('tech').s, col: zoneStat('tech').c },
           { name: 'EEE / MSc/PhD Roadmap', owner: 'Samiul & Maliha', status: zoneStat('academic').s, col: zoneStat('academic').c },
