@@ -199,8 +199,8 @@
         <div class="min-w-0 leading-tight">
           <div class="flex items-center gap-1.5 whitespace-nowrap">
             <span class="font-extrabold text-xs sm:text-[13px] tracking-tight">MUHIB CREATIONS™</span>
-            <span class="hidden 2xl:inline-flex px-1.5 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30">
-              AI Studio
+            <span class="hidden 2xl:inline-flex px-1.5 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30">
+              Official
             </span>
           </div>
           <div class="flex items-center gap-1.5 text-[10.5px] text-slate-600 dark:text-slate-400 whitespace-nowrap">
@@ -209,7 +209,7 @@
               <span id="hdr-working">0 working</span>
             </span>
             <span class="hidden xl:inline">•</span>
-            <span id="hdr-tokens" class="hidden xl:inline font-mono">0k tok</span>
+            <span id="hdr-tokens" class="hidden xl:inline font-mono">0 tok</span>
             <span class="hidden sm:inline">•</span>
             <span id="hdr-approvals" class="hidden sm:inline text-amber-600 dark:text-amber-400 font-semibold">0 pending</span>
           </div>
@@ -221,21 +221,12 @@
 
       <!-- Right Controls -->
       <div class="flex items-center gap-1.5 shrink-0">
-        <button id="btn-ai-setup" title="Configure Real AI API Keys & Status" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold border transition cursor-pointer flex items-center gap-1.5 whitespace-nowrap bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/35 hover:opacity-90">
+        <button id="btn-ai-setup" title="AI Engine, 10x Audit &amp; Email Settings" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold border transition cursor-pointer flex items-center gap-1.5 whitespace-nowrap bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/35 hover:opacity-90">
           <span id="ai-setup-dot" class="w-2 h-2 rounded-full bg-amber-500"></span>
           <span id="ai-setup-label" class="hidden sm:inline">Connect AI</span>
         </button>
 
-        <button id="btn-autolife" title="Toggle Auto-Life AI Simulation" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold border transition cursor-pointer flex items-center gap-1.5">
-          <span id="autolife-dot" class="w-2 h-2 rounded-full bg-emerald-500"></span>
-          <span class="hidden md:inline">Auto-Life</span>
-        </button>
-
-        <button id="btn-labels-toggle" title="Toggle Nameplates" class="hidden sm:flex w-8 h-8 rounded-xl bg-slate-200/80 dark:bg-slate-800/80 border border-slate-300/60 dark:border-slate-700/60 items-center justify-center text-xs hover:opacity-90 transition cursor-pointer">
-          🏷️
-        </button>
-
-        <button id="btn-theme" title="Switch Sunlight / Evening Mode" class="w-8 h-8 rounded-xl bg-slate-200/80 dark:bg-slate-800/80 border border-slate-300/60 dark:border-slate-700/60 flex items-center justify-center text-sm hover:scale-105 transition cursor-pointer">
+        <button id="btn-theme" title="Switch Day / Night Lighting" class="w-8 h-8 rounded-xl bg-slate-200/80 dark:bg-slate-800/80 border border-slate-300/60 dark:border-slate-700/60 flex items-center justify-center text-sm hover:scale-105 transition cursor-pointer">
           🌙
         </button>
 
@@ -251,7 +242,7 @@
           ☰
         </button>
 
-        <button id="btn-settings" title="Backup / Import / Reset" class="w-8 h-8 rounded-xl bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 flex items-center justify-center text-xs font-extrabold cursor-pointer">
+        <button id="btn-settings" title="Backup / Export / Settings" class="w-8 h-8 rounded-xl bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 flex items-center justify-center text-xs font-extrabold cursor-pointer">
           MS
         </button>
       </div>
@@ -263,31 +254,11 @@
     </div>
   </header>
 
-  <!-- ================= ONBOARDING ROBOT DIALOGUE CARD (like Dev Studio video!) ================= -->
-  <div id="tour-card" class="fixed bottom-20 left-4 sm:left-6 z-30 hidden w-[calc(100vw-32px)] max-w-sm studio-modal rounded-2xl p-4 space-y-3">
-    <div class="flex items-start gap-3">
-      <div class="w-9 h-9 rounded-xl bg-sky-500/20 border border-sky-400/40 flex items-center justify-center text-lg shrink-0">🤖</div>
-      <div class="min-w-0 flex-1">
-        <div id="tour-speaker" class="text-[11px] font-bold uppercase tracking-wider text-sky-400">Nova • Reception Robot</div>
-        <p id="tour-text" class="text-xs text-zinc-100 leading-relaxed mt-0.5"></p>
-      </div>
-    </div>
-    <div class="flex items-center justify-between pt-1">
-      <span id="tour-step" class="text-[10.5px] font-mono text-zinc-400">Step 1/4</span>
-      <div class="flex gap-1.5">
-        <button id="tour-end" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-zinc-800 hover:bg-zinc-700 text-zinc-200 cursor-pointer">End tour</button>
-        <button id="tour-next" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white cursor-pointer">Next →</button>
-      </div>
-    </div>
-  </div>
-
   <!-- ================= FLOATING BOTTOM CAMERA PRESETS (FLOOR VIEW) ================= -->
   <div id="camera-toolbar" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-20 pointer-events-auto max-w-[96vw]">
     <div class="glass-panel rounded-2xl px-2 py-1.5 flex items-center gap-1 overflow-x-auto no-scrollbar text-xs">
       <button data-cam="overview" class="cam-btn px-2.5 py-1.5 rounded-xl font-medium transition cursor-pointer whitespace-nowrap">🏢 Campus</button>
-      <button data-cam="reception" class="cam-btn px-2.5 py-1.5 rounded-xl font-medium transition cursor-pointer whitespace-nowrap">🤖 Reception</button>
       <button data-cam="ceo" class="cam-btn px-2.5 py-1.5 rounded-xl font-medium transition cursor-pointer whitespace-nowrap">👑 CEO Suite</button>
-      <button data-cam="lounge" class="cam-btn px-2.5 py-1.5 rounded-xl font-medium transition cursor-pointer whitespace-nowrap">☕ Coffee Bar</button>
       <button data-cam="research" class="cam-btn px-2.5 py-1.5 rounded-xl font-medium transition cursor-pointer whitespace-nowrap">🔬 Research</button>
       <button data-cam="academic" class="cam-btn px-2.5 py-1.5 rounded-xl font-medium transition cursor-pointer whitespace-nowrap">📚 Academic</button>
       <button data-cam="tech" class="cam-btn px-2.5 py-1.5 rounded-xl font-medium transition cursor-pointer whitespace-nowrap">💻 Tech Hub</button>
@@ -330,24 +301,14 @@
   <div id="overlay-pages" class="fixed inset-0 top-[118px] lg:top-[76px] z-20 hidden overflow-y-auto nice-scroll p-3 sm:p-5 bg-slate-950/72 backdrop-blur-lg select-text">
     <div class="max-w-7xl mx-auto pb-14 space-y-4">
 
-      <!-- TAB: TEAM & ROSTER (Dev Studio style!) -->
+      <!-- TAB: TEAM & ROSTER -->
       <section id="tab-team" class="page-panel hidden space-y-4">
-        <div class="studio-modal rounded-2xl p-4 sm:p-5 space-y-4">
-          <div class="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h2 class="font-bold text-lg text-white">MUHIB CREATIONS™ — Who's in the Studio</h2>
-              <p class="text-xs text-zinc-400">Hire new AI agents (with guided Robot tour!), change what AI model they think with, or let somebody go.</p>
-            </div>
-            <div class="flex items-center gap-2">
-              <button id="btn-replay-tour" class="px-3 py-2 rounded-xl text-xs font-semibold bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-zinc-100 cursor-pointer">🤖 Replay Tour</button>
-              <button id="btn-hire-emp-tab" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white cursor-pointer">+ Hire somebody</button>
-            </div>
+        <div class="studio-modal rounded-2xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="font-bold text-lg text-white">MUHIB CREATIONS™ — AI Team Roster</h2>
+            <p class="text-xs text-zinc-400">Manage AI employees, departments, skills, and assigned AI models.</p>
           </div>
-          <!-- Prompt bar: Ask Zarin who is missing -->
-          <form id="ask-missing-form" class="flex flex-wrap sm:flex-nowrap gap-2">
-            <input id="ask-missing-input" type="text" placeholder="Ask Zarin who is missing: &quot;We need somebody for YouTube videos&quot; or &quot;grant writing&quot;..." class="flex-1 min-w-0 px-3.5 py-2.5 rounded-xl text-xs bg-zinc-900/90 border border-zinc-700 text-zinc-100 placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
-            <button type="submit" class="px-4 py-2.5 rounded-xl text-xs font-semibold bg-zinc-100 hover:bg-white text-zinc-900 cursor-pointer shrink-0">Suggest &amp; Hire</button>
-          </form>
+          <button id="btn-hire-emp-tab" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white cursor-pointer">+ Hire Employee</button>
         </div>
         <div id="team-departments" class="space-y-4"></div>
       </section>
@@ -386,7 +347,7 @@
           <div class="studio-modal rounded-2xl p-4 space-y-3">
             <div class="flex items-center justify-between">
               <h3 class="font-bold text-sm text-white">Model Allocation Breakdown</h3>
-              <span id="dist-cost-est" class="text-xs font-mono text-emerald-400"></span>
+              <span id="dist-tok-actual" class="text-xs font-mono text-emerald-400">0 tokens used</span>
             </div>
             <div id="dist-model-bars" class="space-y-2.5"></div>
           </div>
@@ -421,7 +382,7 @@
           <div class="studio-modal rounded-2xl p-4 space-y-3">
             <div class="flex items-center justify-between">
               <h2 class="font-bold text-sm text-white">Zone Workload &amp; Capacity</h2>
-              <span class="text-xs text-zinc-400">6 Zones + Reception</span>
+              <span class="text-xs text-zinc-400">5 Departments</span>
             </div>
             <div id="zone-chart" class="space-y-2.5"></div>
           </div>
@@ -503,12 +464,12 @@
 
       // ================= AI MODELS CATALOG ("Thinks with") =================
       const AI_MODELS = {
-        auto:          { id: 'auto',          label: 'Automatic, by the task', short: 'Auto Router',   costPer1k: 0.002, speed: 'Smart', color: '#10b981', desc: 'Small fast model for simple work, bigger model for hard work.' },
-        gemini_pro:    { id: 'gemini_pro',    label: 'Gemini 3.5 (Deep Mode)', short: 'Gemini Deep',   costPer1k: 0.005, speed: 'Deep',  color: '#0ea5e9', desc: 'Best for Solar/TinyML research, math, papers & complex reasoning.' },
-        gemini_flash:  { id: 'gemini_flash',  label: 'Gemini 3.5 Flash-Lite',   short: 'Gemini 3.5',    costPer1k: 0.001, speed: 'Ultra', color: '#38bdf8', desc: 'Best for daily ops, scheduling, Google Drive & quick summaries.' },
-        claude_sonnet: { id: 'claude_sonnet', label: 'Claude Sonnet 4',        short: 'Claude 4',      costPer1k: 0.006, speed: 'Code',  color: '#f59e0b', desc: 'Best for full-stack apps (SHAMS AI, Aladdin.Ai, Acash) & UI.' },
-        gpt4o:         { id: 'gpt4o',         label: 'GPT-4o / o3',            short: 'GPT-4o / o3',   costPer1k: 0.005, speed: 'Write', color: '#a855f7', desc: 'Best for SOPs, professor cold emails, branding & structured copy.' },
-        tinyml_local:  { id: 'tinyml_local',  label: 'Local TinyML / Rules',   short: 'Local TinyML',  costPer1k: 0.000, speed: 'Local', color: '#14b8a6', desc: 'Fast offline checks for ESP32 code, citations & formatting.' }
+        auto:          { id: 'auto',          label: 'Automatic, by the task', short: 'Auto Router',   speed: 'Smart', color: '#10b981', desc: 'Routes simple work fast and deep work to stronger models.' },
+        gemini_pro:    { id: 'gemini_pro',    label: 'Gemini 3.5 (Deep Mode)', short: 'Gemini Deep',   speed: 'Deep',  color: '#0ea5e9', desc: 'Best for Solar/TinyML research, math, papers & complex reasoning.' },
+        gemini_flash:  { id: 'gemini_flash',  label: 'Gemini 3.5 Flash-Lite',  short: 'Gemini 3.5',    speed: 'Ultra', color: '#38bdf8', desc: 'Best for daily ops, scheduling, Google Drive & quick summaries.' },
+        claude_sonnet: { id: 'claude_sonnet', label: 'Claude Sonnet 4',        short: 'Claude 4',      speed: 'Code',  color: '#f59e0b', desc: 'Best for full-stack apps (SHAMS AI, Aladdin.Ai, Acash) & UI.' },
+        gpt4o:         { id: 'gpt4o',         label: 'GPT-4o / o3',            short: 'GPT-4o / o3',   speed: 'Write', color: '#a855f7', desc: 'Best for SOPs, professor cold emails, branding & structured copy.' },
+        tinyml_local:  { id: 'tinyml_local',  label: 'Fast Lite Mode (Gemini)',short: 'Gemini Lite',   speed: 'Fast',  color: '#14b8a6', desc: 'Low-latency Gemini Lite checks for ESP32 code, citations & formatting.' }
       };
 
       const PART_IN_WORK = ['Makes things', 'Manages', 'Researches', 'Reviews', 'Advises'];
@@ -593,8 +554,7 @@
         selectedEmployeeId: 'zarin',
         zoneFilter: 'all',
         showLabels: true,
-        darkMode: false, // Bright golden architectural daylight just like ref_new.mp4!
-        autoLife: true,
+        darkMode: false,
         autoRoute: true,
         autoAuditAfterTask: true,
         autoEmailAfterAudit: true,
@@ -602,7 +562,7 @@
           {
             id: 'zarin', name: 'Zarin Tasnim', role: 'AI Chief of Staff', zone: 'ceo', seatIdx: 0,
             gender: 'female', color: '#f59e0b', skin: '#f1c29b', hair: '#1e1b2e', hairStyle: 'long', glasses: false,
-            partInWork: 'Manages', model: 'gemini_flash', canTestFirst: true, activity: 'typing',
+            partInWork: 'Manages', model: 'gemini_flash', activity: 'typing',
             headline: 'Daily briefing & Drive sync',
             responsibilities: 'Daily routine & task priority set kora, Google Drive/Docs organize kora, ar onno employee-der kaj track kora.',
             skills: ['Google Drive', 'Daily Ops', 'Team Routing', 'Calendar'],
@@ -611,7 +571,7 @@
           {
             id: 'tahmid', name: 'Dr. Tahmid Hasan', role: 'Lead Research Scientist', zone: 'research', seatIdx: 0,
             gender: 'male', color: '#0284c7', skin: '#e7b58f', hair: '#1f2937', hairStyle: 'short', glasses: true,
-            partInWork: 'Researches', model: 'gemini_pro', canTestFirst: true, activity: 'thinking',
+            partInWork: 'Researches', model: 'gemini_pro', activity: 'thinking',
             headline: 'Battery SoH TinyML model',
             responsibilities: 'Solar, renewable energy, TinyML, ar battery SoH research; MATLAB/Simulink simulation, dataset analysis, ar paper methodology likha.',
             skills: ['Solar PV', 'TinyML', 'MATLAB', 'Battery SoH'],
@@ -620,7 +580,7 @@
           {
             id: 'nafisa', name: 'Nafisa Karim', role: 'Publication & Profile Lead', zone: 'research', seatIdx: 1,
             gender: 'female', color: '#0ea5e9', skin: '#f3c6a5', hair: '#2b1d1d', hairStyle: 'long', glasses: false,
-            partInWork: 'Reviews', model: 'auto', canTestFirst: true, activity: 'review',
+            partInWork: 'Reviews', model: 'auto', activity: 'review',
             headline: 'IEEE template & ORCID check',
             responsibilities: 'IEEE/Springer formatting, free & fast journal/conference khuje ber kora, ar ORCID, ResearchGate, Google Scholar profile update rakha.',
             skills: ['IEEE Format', 'ORCID', 'Google Scholar', 'Springer'],
@@ -629,7 +589,7 @@
           {
             id: 'farhan', name: 'Farhan Sadik', role: 'Hardware & IoT Engineer', zone: 'tech', seatIdx: 0,
             gender: 'male', color: '#059669', skin: '#e5b288', hair: '#111827', hairStyle: 'short', glasses: false,
-            partInWork: 'Makes things', model: 'tinyml_local', canTestFirst: true, activity: 'typing',
+            partInWork: 'Makes things', model: 'tinyml_local', activity: 'typing',
             headline: 'ESP32-S2 sensor wiring',
             responsibilities: 'ESP32 / ESP32-S2 coding (Arduino IDE), sensor wiring, circuit schematic design, ar hardware bug/error solve kora.',
             skills: ['ESP32-S2', 'Arduino IDE', 'INA219', 'Circuits'],
@@ -638,7 +598,7 @@
           {
             id: 'raisa', name: 'Raisa Chowdhury', role: 'Full-Stack & AI Developer', zone: 'tech', seatIdx: 1,
             gender: 'female', color: '#10b981', skin: '#f2c4a0', hair: '#261c2c', hairStyle: 'bun', glasses: true,
-            partInWork: 'Makes things', model: 'claude_sonnet', canTestFirst: true, activity: 'typing',
+            partInWork: 'Makes things', model: 'claude_sonnet', activity: 'typing',
             headline: 'SHAMS AI API & Vercel build',
             responsibilities: 'Web app & AI project (SHAMS AI, Aladdin.Ai, Acash) build kora, API/Firebase integration, GitHub repo manage, ar Vercel deploy kora.',
             skills: ['Web apps', 'APIs & Firebase', 'GitHub', 'Vercel'],
@@ -647,8 +607,8 @@
           {
             id: 'samiul', name: 'Samiul Islam', role: 'EEE Academic Assistant', zone: 'academic', seatIdx: 0,
             gender: 'male', color: '#6366f1', skin: '#eab892', hair: '#1e293b', hairStyle: 'short', glasses: false,
-            partInWork: 'Advises', model: 'gemini_flash', canTestFirst: false, activity: 'coffee',
-            headline: 'Quick coffee before viva',
+            partInWork: 'Advises', model: 'gemini_flash', activity: 'typing',
+            headline: 'Power Systems viva prep',
             responsibilities: 'University coursework, assignment, lab report, exam preparation, viva/quiz practice, ar kothin EEE topic sohoj kore bujhano.',
             skills: ['EEE Theory', 'Lab Reports', 'Viva Prep', 'Assignments'],
             profiles: ['EEE Coursework', 'Lab Reports', 'Exam & Viva Notes']
@@ -656,7 +616,7 @@
           {
             id: 'maliha', name: 'Maliha Rahman', role: 'Higher Studies Advisor', zone: 'academic', seatIdx: 1,
             gender: 'female', color: '#8b5cf6', skin: '#f4c7a6', hair: '#2c1f24', hairStyle: 'long', glasses: false,
-            partInWork: 'Advises', model: 'gpt4o', canTestFirst: true, activity: 'review',
+            partInWork: 'Advises', model: 'gpt4o', activity: 'review',
             headline: 'Germany MSc shortlist ready',
             responsibilities: 'Funded MSc/PhD roadmap (Germany, USA, Canada, France), university shortlist, professor email, SOP/CV ready kora, ar scholarship track kora.',
             skills: ['DAAD / MSc', 'Cold Emails', 'SOP & CV', 'Scholarships'],
@@ -665,22 +625,22 @@
           {
             id: 'arafat', name: 'Arafat Hossain', role: 'Brand & Portfolio Manager', zone: 'creative', seatIdx: 0,
             gender: 'male', color: '#f43f5e', skin: '#e8b68e', hair: '#1f1d2e', hairStyle: 'short', glasses: false,
-            partInWork: 'Makes things', model: 'gpt4o', canTestFirst: true, activity: 'resting',
-            headline: 'Chilling after brand deck',
+            partInWork: 'Makes things', model: 'gpt4o', activity: 'typing',
+            headline: 'e-Portfolio & brand deck',
             responsibilities: 'MUHIB CREATIONS™ branding, Google Sites e-portfolio update, presentation slide/logo banano, ar LinkedIn/social content ready kora.',
             skills: ['Branding', 'e-Portfolio', 'Slides', 'LinkedIn'],
             profiles: ['Google Sites e-Portfolio', 'LinkedIn', 'Brand Deck & Logo']
           }
         ],
         tasks: [
-          { id: 't1', title: 'Organize weekly priority board & sync Drive folders', employeeId: 'zarin', zone: 'ceo', model: 'gemini_flash', priority: 'high', status: 'in_progress', project: 'Daily Ops', estTokens: 4.2 },
-          { id: 't2', title: 'Compare TinyML regression models for Battery SoH dataset', employeeId: 'tahmid', zone: 'research', model: 'gemini_pro', priority: 'high', status: 'in_progress', project: 'Solar TinyML Paper', estTokens: 18.5 },
-          { id: 't3', title: 'Format manuscript in IEEE two-column & check fast free journals', employeeId: 'nafisa', zone: 'research', model: 'auto', priority: 'high', status: 'review', project: 'Solar TinyML Paper', estTokens: 9.0 },
-          { id: 't4', title: 'Debug ESP32-S2 INA219 voltage/current sensor calibration', employeeId: 'farhan', zone: 'tech', model: 'tinyml_local', priority: 'medium', status: 'in_progress', project: 'Solar IoT Node', estTokens: 3.1 },
-          { id: 't5', title: 'Integrate Firebase auth & push SHAMS AI preview to Vercel', employeeId: 'raisa', zone: 'tech', model: 'claude_sonnet', priority: 'high', status: 'in_progress', project: 'SHAMS AI', estTokens: 22.0 },
-          { id: 't6', title: 'Prepare concise viva Q&A pack for Power Systems lab', employeeId: 'samiul', zone: 'academic', model: 'gemini_flash', priority: 'medium', status: 'todo', project: 'EEE Prep', estTokens: 5.4 },
-          { id: 't7', title: 'Draft cold email + tailored CV for 3 German energy labs', employeeId: 'maliha', zone: 'academic', model: 'gpt4o', priority: 'high', status: 'review', project: 'MSc/PhD Roadmap', estTokens: 11.2 },
-          { id: 't8', title: 'Refresh MUHIB CREATIONS™ e-portfolio hero & LinkedIn post', employeeId: 'arafat', zone: 'creative', model: 'gpt4o', priority: 'low', status: 'done', project: 'MUHIB Branding', estTokens: 7.5 }
+          { id: 't1', title: 'Organize weekly priority board & sync Drive folders', employeeId: 'zarin', zone: 'ceo', model: 'gemini_flash', priority: 'high', status: 'in_progress', project: 'Daily Ops' },
+          { id: 't2', title: 'Compare TinyML regression models for Battery SoH dataset', employeeId: 'tahmid', zone: 'research', model: 'gemini_pro', priority: 'high', status: 'in_progress', project: 'Solar TinyML Paper' },
+          { id: 't3', title: 'Format manuscript in IEEE two-column & check fast free journals', employeeId: 'nafisa', zone: 'research', model: 'auto', priority: 'high', status: 'review', project: 'Solar TinyML Paper' },
+          { id: 't4', title: 'Debug ESP32-S2 INA219 voltage/current sensor calibration', employeeId: 'farhan', zone: 'tech', model: 'tinyml_local', priority: 'medium', status: 'in_progress', project: 'Solar IoT Node' },
+          { id: 't5', title: 'Integrate Firebase auth & push SHAMS AI preview to Vercel', employeeId: 'raisa', zone: 'tech', model: 'claude_sonnet', priority: 'high', status: 'in_progress', project: 'SHAMS AI' },
+          { id: 't6', title: 'Prepare concise viva Q&A pack for Power Systems lab', employeeId: 'samiul', zone: 'academic', model: 'gemini_flash', priority: 'medium', status: 'todo', project: 'EEE Prep' },
+          { id: 't7', title: 'Draft cold email + tailored CV for 3 German energy labs', employeeId: 'maliha', zone: 'academic', model: 'gpt4o', priority: 'high', status: 'review', project: 'MSc/PhD Roadmap' },
+          { id: 't8', title: 'Refresh MUHIB CREATIONS™ e-portfolio hero & LinkedIn post', employeeId: 'arafat', zone: 'creative', model: 'gpt4o', priority: 'low', status: 'done', project: 'MUHIB Branding' }
         ],
         approvals: [
           { id: 'a1', title: 'Approve IEEE Formatting & ORCID Update Package', employeeId: 'nafisa', channel: 'ORCID / IEEE', summary: 'Manuscript references converted to IEEE style, 3 zero-APC fast-review conferences shortlisted, and ORCID bio synced.', status: 'pending', time: '12m ago' },
@@ -698,21 +658,19 @@
           { id: 'p7', name: 'MUHIB CREATIONS™ e-Portfolio', ownerId: 'arafat', zone: 'creative', stage: 5, note: 'Google Sites & LinkedIn assets live' }
         ],
         chats: {
-          zarin:  [{ from: 'agent', text: "Assalamu Alaikum Muhib! Welcome to the upgraded MUHIB CREATIONS™ AI Studio. Notun employee hire korle amader Reception Robot NOVA take shobar sathe porichoy koriye dibe!", time: '09:05' }],
-          tahmid: [{ from: 'agent', text: "Solar PV + Battery SoH research niye Gemini 3.5 (Deep Mode)-e kaj korchi. Methodology ready!", time: '09:12' }],
-          nafisa: [{ from: 'agent', text: "IEEE two-column draft ready! Auto Router use kore fast checks korchi.", time: '09:18' }],
-          farhan: [{ from: 'agent', text: "ESP32-S2 oscilloscope & INA219 calibration cholche — local TinyML mode super fast!", time: '09:24' }],
-          raisa:  [{ from: 'agent', text: "Claude Sonnet 4 diye SHAMS AI staging build ready! Approve korle Vercel deploy korbo.", time: '09:30' }],
-          samiul: [{ from: 'agent', text: "Coffee bar-e ektu espresso nicchi ☕ — kono EEE viva ba lab lagle bolo!", time: '09:35' }],
-          maliha: [{ from: 'agent', text: "Germany funded MSc shortlist ar cold email draft ready korechi!", time: '09:41' }],
-          arafat: [{ from: 'agent', text: "Brand deck shesh kore ektu lounge-e rest nicchi! Notun design lagle bolo.", time: '09:48' }]
+          zarin:  [{ from: 'agent', text: "Assalamu Alaikum Muhib! Ami tomar AI Chief of Staff. Daily priority set koro ba je kono task assign koro — 10-round CEO audit shesh hole tomar main Gmail-e report chole jabe.", time: '09:05' }],
+          tahmid: [{ from: 'agent', text: "Solar PV + Battery SoH research niye ready achi. Dataset analysis ba methodology likhte bolo!", time: '09:12' }],
+          nafisa: [{ from: 'agent', text: "IEEE two-column formatting, journal shortlist ar ORCID/Scholar updates-er jonno ready.", time: '09:18' }],
+          farhan: [{ from: 'agent', text: "ESP32-S2 coding, INA219 calibration ar circuit schematic-er jonno ready.", time: '09:24' }],
+          raisa:  [{ from: 'agent', text: "SHAMS AI, Aladdin.Ai, Acash — code, Firebase API ba Vercel deploy lagle bolo!", time: '09:30' }],
+          samiul: [{ from: 'agent', text: "EEE coursework, lab report, assignment ba viva prep — kon topic diye shuru korbo?", time: '09:35' }],
+          maliha: [{ from: 'agent', text: "Germany/USA/Canada/France funded MSc/PhD shortlist ar professor email draft korte ready.", time: '09:41' }],
+          arafat: [{ from: 'agent', text: "MUHIB CREATIONS™ e-portfolio, brand deck, slide ba LinkedIn post lagle bolo!", time: '09:48' }]
         },
         activity: [
-          { id: 'ev1', empId: 'zarin',  text: 'Synced campus priority board & model router', time: '09:05' },
-          { id: 'ev2', empId: 'nafisa', text: 'Submitted IEEE formatting + ORCID update for approval', time: '09:18' },
-          { id: 'ev3', empId: 'samiul', text: 'Stopped by Coffee Bar for espresso ☕', time: '09:35' },
-          { id: 'ev4', empId: 'maliha', text: 'Prepared Germany MSc professor email draft', time: '09:41' },
-          { id: 'ev5', empId: 'arafat', text: 'Finished portfolio deck & heading to lounge', time: '09:48' }
+          { id: 'ev1', empId: 'zarin',  text: 'Initialized official workspace & 10x CEO audit pipeline', time: '09:05' },
+          { id: 'ev2', empId: 'nafisa', text: 'Prepared IEEE formatting & ORCID update package', time: '09:18' },
+          { id: 'ev3', empId: 'maliha', text: 'Drafted Germany MSc shortlist & professor email', time: '09:41' }
         ]
       };
 
@@ -729,20 +687,19 @@
           if (!raw) return clone(DEFAULT_STATE);
           const parsed = JSON.parse(raw);
           const loaded = Object.assign(clone(DEFAULT_STATE), parsed);
+          loaded.showLabels = true;
           loaded.employees = (loaded.employees || []).map((e, i) => ({
             gender: i % 2 === 0 ? 'female' : 'male',
             hairStyle: ['long', 'short', 'long', 'short', 'bun', 'short', 'long', 'short'][i % 8],
             glasses: e.id === 'tahmid' || e.id === 'raisa',
             partInWork: e.partInWork || 'Makes things',
             model: e.model && AI_MODELS[e.model] ? e.model : 'auto',
-            canTestFirst: e.canTestFirst ?? true,
             skills: Array.isArray(e.skills) && e.skills.length ? e.skills : (e.profiles || ['General']).slice(0, 4),
             activity: e.activity && ACTIVITIES[e.activity] ? e.activity : 'typing',
             ...e
           }));
           loaded.tasks = (loaded.tasks || []).map(t => ({
             model: t.model && AI_MODELS[t.model] ? t.model : (getEmpSafe(loaded.employees, t.employeeId)?.model || 'auto'),
-            estTokens: t.estTokens || +(4 + Math.random() * 14).toFixed(1),
             ...t
           }));
           if (!loaded.employees.length) loaded.employees = clone(DEFAULT_STATE.employees);
@@ -814,9 +771,6 @@
       let envMaterials = {};
       let camGoal = null;
       let clock = new THREE.Clock();
-
-      // Guided Onboarding Robot Tour State
-      let activeTour = null; // { newEmpId, hostId, stepIndex, steps: [...] }
 
       // Procedural Textures
       function createStoneTileTexture() {
@@ -1033,7 +987,6 @@
             raycaster.setFromCamera(pointer, camera);
 
             const targets = [];
-            if (robot) targets.push(robot.group);
             agentEntities.forEach(ent => {
               if (ent.charGroup) targets.push(ent.charGroup);
               if (ent.deskGroup) targets.push(ent.deskGroup);
@@ -1041,8 +994,7 @@
             const hits = raycaster.intersectObjects(targets, true);
             for (const hit of hits) {
               let obj = hit.object;
-              while (obj && !obj.userData.empId && !obj.userData.isRobot) obj = obj.parent;
-              if (obj?.userData?.isRobot) { startOnboardingTour(state.selectedEmployeeId); return; }
+              while (obj && !obj.userData.empId) obj = obj.parent;
               if (obj?.userData?.empId) { selectEmployee(obj.userData.empId, true); return; }
             }
           });
@@ -1419,9 +1371,7 @@
         const rightArm = makeRobotArm(1);
 
         const lbl = document.createElement('div');
-        lbl.className = 'emp-label glass-panel px-2.5 py-1 rounded-full flex items-center gap-1.5 text-[10.5px] font-bold border border-sky-500/40';
-        lbl.innerHTML = `<span>🤖</span><span>NOVA (Guide)</span>`;
-        lbl.onclick = () => startOnboardingTour(state.selectedEmployeeId);
+        lbl.className = 'hidden';
         document.getElementById('labels-layer').appendChild(lbl);
 
         scene.add(group);
@@ -1699,10 +1649,8 @@
           } else {
             const ent = agentEntities.get(emp.id);
             ent.emp = emp;
-            if (!activeTour || (activeTour.newEmpId !== emp.id && activeTour.hostId !== emp.id)) {
-              ent.targetPos.set(target.x, 0.1, target.z);
-              ent.targetRy = target.ry;
-            }
+            ent.targetPos.set(target.x, 0.1, target.z);
+            ent.targetRy = target.ry;
             const newKey = `${emp.zone}_${emp.seatIdx}_${emp.color}_${emp.gender}_${emp.hairStyle}`;
             if (ent.seatKey !== newKey) {
               scene.remove(ent.deskGroup); scene.remove(ent.charGroup);
@@ -1738,110 +1686,6 @@
             <span class="hidden sm:inline text-[9.5px] font-bold px-1 rounded bg-slate-200/80 dark:bg-slate-800/90 text-slate-600 dark:text-slate-300">${esc(mdl.short.split(' ')[0])}</span>
           </div>
         `;
-      }
-
-      // ================= GUIDED 3D ROBOT ONBOARDING TOUR (like ref_new.mp4 00:19–00:31!) =================
-      function startOnboardingTour(newEmpId) {
-        const newEmp = getEmp(newEmpId);
-        if (!newEmp || !robot) return;
-        const host = state.employees.find(e => e.id !== newEmp.id && e.id === 'zarin') || state.employees.find(e => e.id !== newEmp.id) || newEmp;
-        const hostZone = getZone(host.zone);
-
-        state.activeTab = 'floor';
-        state.sidebarOpen = false;
-        renderNav();
-
-        activeTour = {
-          newEmpId: newEmp.id,
-          hostId: host.id,
-          stepIndex: 0,
-          steps: [
-            {
-              speaker: 'NOVA • Reception Robot',
-              text: `Welcome, ${newEmp.name}! Good to have you with us at MUHIB CREATIONS™.`,
-              robotPos: [-1.9, 0.1, 4.3], robotRy: 0, robotWave: true,
-              empPos: [-1.9, 0.1, 5.7], empRy: Math.PI, empWave: true,
-              hostWave: false,
-              camPos: [-1.9, 3.8, 9.8], camTarget: [-1.9, 1.2, 4.5]
-            },
-            {
-              speaker: 'NOVA • Reception Robot',
-              text: `Come with me, I will introduce you to ${host.name} (${host.role}).`,
-              robotPos: [-5.6, 0.1, 2.2], robotRy: -1.1, robotWave: false,
-              empPos: [-4.6, 0.1, 3.0], empRy: -1.0, empWave: false,
-              hostWave: false,
-              camPos: [-3.0, 5.2, 8.2], camTarget: [-5.6, 1.1, 0.5]
-            },
-            {
-              speaker: 'NOVA • Reception Robot',
-              text: `${host.name}, this is ${newEmp.name}, our new ${newEmp.role} powered by ${getModel(newEmp.model).label}!`,
-              robotPos: [-6.6, 0.1, -2.5], robotRy: -1.1, robotWave: false,
-              empPos: [-5.8, 0.1, -3.5], empRy: -1.2, empWave: true,
-              hostPos: [-7.4, 0.1, -3.5], hostRy: 1.2, hostWave: true,
-              camPos: [-3.2, 4.6, 1.4], camTarget: [-6.6, 1.15, -3.2]
-            },
-            {
-              speaker: host.name,
-              text: `Welcome to the crew, ${shortName(newEmp.name)}! Let's get you settled at your ${getZone(newEmp.zone).short} desk.`,
-              robotPos: [-1.9, 0.1, 1.9], robotRy: 0, robotWave: true,
-              empWave: false, hostWave: false,
-              finishDesk: true,
-              camPos: [0.5, 22, 31], camTarget: [0, 0.6, 0.8]
-            }
-          ]
-        };
-        applyTourStep(0);
-      }
-
-      function applyTourStep(idx) {
-        if (!activeTour) return;
-        const step = activeTour.steps[idx];
-        const card = document.getElementById('tour-card');
-        card.classList.remove('hidden');
-        document.getElementById('tour-speaker').textContent = step.speaker;
-        document.getElementById('tour-text').textContent = step.text;
-        document.getElementById('tour-step').textContent = `Step ${idx + 1}/${activeTour.steps.length}`;
-        document.getElementById('tour-next').textContent = idx === activeTour.steps.length - 1 ? 'Finish' : 'Next →';
-
-        robot.targetPos.set(...step.robotPos);
-        robot.targetRy = step.robotRy;
-        robot.waving = !!step.robotWave;
-
-        const newEnt = agentEntities.get(activeTour.newEmpId);
-        const hostEnt = agentEntities.get(activeTour.hostId);
-        if (newEnt) {
-          if (step.finishDesk) {
-            const tp = getTargetPose(newEnt.emp, state.employees.indexOf(newEnt.emp));
-            newEnt.targetPos.set(tp.x, 0.1, tp.z); newEnt.targetRy = tp.ry;
-          } else if (step.empPos) {
-            newEnt.targetPos.set(...step.empPos); newEnt.targetRy = step.empRy;
-          }
-          newEnt.waving = !!step.empWave;
-        }
-        if (hostEnt) {
-          if (step.finishDesk) {
-            const tp = getTargetPose(hostEnt.emp, state.employees.indexOf(hostEnt.emp));
-            hostEnt.targetPos.set(tp.x, 0.1, tp.z); hostEnt.targetRy = tp.ry;
-          } else if (step.hostPos) {
-            hostEnt.targetPos.set(...step.hostPos); hostEnt.targetRy = step.hostRy;
-          }
-          hostEnt.waving = !!step.hostWave;
-        }
-        camGoal = { pos: new THREE.Vector3(...step.camPos), target: new THREE.Vector3(...step.camTarget) };
-      }
-
-      function endOnboardingTour() {
-        if (!activeTour) return;
-        const newEnt = agentEntities.get(activeTour.newEmpId);
-        const hostEnt = agentEntities.get(activeTour.hostId);
-        if (newEnt) newEnt.waving = false;
-        if (hostEnt) hostEnt.waving = false;
-        robot.targetPos.copy(robot.homePos);
-        robot.targetRy = 0; robot.waving = false;
-        activeTour = null;
-        document.getElementById('tour-card').classList.add('hidden');
-        syncAllEmployeeMeshes();
-        moveCameraTo('overview');
       }
 
       // ================= 60FPS ANIMATION LOOP =================
@@ -2000,15 +1844,6 @@
             } else ent.labelEl.style.display = 'none';
           } else ent.labelEl.style.display = 'none';
         });
-
-        // Robot label
-        if (robot) {
-          if (showLabels) {
-            projVec.copy(robot.group.position); projVec.y += 0.35; projVec.z += 1.45; projVec.project(camera);
-            if (projVec.z < 1) labelQueue.push({ el: robot.labelEl, x: (projVec.x * 0.5 + 0.5) * w, y: (-projVec.y * 0.5 + 0.5) * h });
-            else robot.labelEl.style.display = 'none';
-          } else robot.labelEl.style.display = 'none';
-        }
 
         // Anti-overlap collision pass for floating pills
         labelQueue.sort((a, b) => a.y - b.y);
@@ -2297,21 +2132,6 @@
         URL.revokeObjectURL(url);
       }
 
-      function openGmailComposeFallback(task) {
-        const to = aiStatus.emailTo || 'aiub58muhib@gmail.com';
-        const score = task.audit ? `${task.audit.totalScore}/100 (10x Audit)` : 'Draft';
-        const subject = `[MUHIB AI Office] ${score} — ${task.title}`;
-        const bodyLines = [
-          `Task: ${task.title}`,
-          `Project: ${task.project || 'General'}`,
-          `10x CEO Audit: ${score}`,
-          task.audit?.rounds?.length ? '\nAudit Summary:\n' + task.audit.rounds.map(r => `R${r.round} ${r.name}: ${r.score}/10 — ${r.critique}`).join('\n') : '',
-          `\nDeliverable:\n${String(task.output || '').slice(0, 1400)}`
-        ].filter(Boolean).join('\n');
-        const url = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(to)}&su=${encodeURIComponent(subject)}&body=${encodeURIComponent(bodyLines)}`;
-        window.open(url, '_blank', 'noopener,noreferrer');
-      }
-
       function exportAllDeliverables() {
         const done = state.tasks.filter(t => t.output && String(t.output).trim());
         if (!done.length) {
@@ -2354,23 +2174,20 @@
           <div class="flex items-center justify-between border-b border-zinc-800 pb-3">
             <div>
               <h3 class="font-bold text-base text-white">⚡ AI Engine, 10x Audit &amp; Email</h3>
-              <p class="text-[11px] text-zinc-400">Manage AI providers, 10-round CEO audit, and automatic Gmail notifications.</p>
+              <p class="text-[11px] text-zinc-400">Live system health, 10-round CEO audit, and automatic Gmail delivery.</p>
             </div>
             <button data-close class="w-8 h-8 rounded-lg bg-zinc-800 text-zinc-300 cursor-pointer">✕</button>
           </div>
 
           <div class="p-3 rounded-xl bg-zinc-900/90 border border-zinc-800 space-y-2">
-            <div class="text-[11px] font-bold uppercase tracking-wider text-zinc-400">Live Server &amp; Provider Status</div>
+            <div class="text-[11px] font-bold uppercase tracking-wider text-zinc-400">Live System Status</div>
             <div class="flex flex-wrap gap-1.5">
               ${pill(st.serverGemini || st.clientGemini, 'Gemini API')}
-              ${pill(st.serverOpenai || st.clientOpenai, 'OpenAI API')}
-              ${pill(st.serverAnthropic || st.clientAnthropic, 'Anthropic API')}
-              ${pill(st.serverGateway || st.clientGateway || st.vercelOidc, 'Vercel Gateway')}
               ${pill(aiStatus.emailReady, 'Gmail SMTP')}
+              ${(st.serverOpenai || st.clientOpenai) ? pill(true, 'OpenAI API') : ''}
+              ${(st.serverAnthropic || st.clientAnthropic) ? pill(true, 'Anthropic API') : ''}
+              ${(st.serverGateway || st.clientGateway || st.vercelOidc) ? pill(true, 'Vercel Gateway') : ''}
             </div>
-            <p class="text-[10.5px] text-zinc-400 leading-relaxed">
-              Server keys (Vercel Env Vars) work across all your devices. Browser keys below stay strictly in your browser <code>localStorage</code> and are <strong>excluded</strong> from JSON backups.
-            </p>
           </div>
 
           <!-- 10x CEO Audit & Auto-Email Pipeline -->
@@ -2403,39 +2220,43 @@
           </div>
 
           <form id="m-ai-keys-form" class="space-y-3">
-            <div>
-              <div class="flex items-center justify-between mb-1">
-                <label class="text-[11px] font-semibold text-zinc-200">Gemini API Key <span class="text-zinc-500">(Optional override — server key active)</span></label>
-                <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" class="text-[10.5px] text-sky-400 hover:underline">Get key →</a>
+            <details class="rounded-xl bg-zinc-900/60 border border-zinc-800 p-3" ${aiStatus.ready ? '' : 'open'}>
+              <summary class="text-[11px] font-bold text-zinc-300 cursor-pointer select-none">Advanced: Override API Keys (Browser-only, Optional)</summary>
+              <div class="space-y-2.5 pt-3">
+                <p class="text-[10.5px] text-zinc-400">Server keys on Vercel are active for all devices. Keys added here stay strictly in your browser <code>localStorage</code> and are excluded from backups.</p>
+                <div>
+                  <div class="flex items-center justify-between mb-1">
+                    <label class="text-[11px] font-semibold text-zinc-200">Gemini API Key</label>
+                    <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" class="text-[10.5px] text-sky-400 hover:underline">Get key →</a>
+                  </div>
+                  <input name="gemini" type="password" value="${esc(keys.gemini)}" placeholder="AIza..." autocomplete="off" class="w-full px-3 py-2 rounded-xl text-xs bg-zinc-950 border border-zinc-700 text-zinc-100 font-mono"/>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <div>
+                    <label class="block text-[11px] font-semibold text-zinc-200 mb-1">OpenAI Key</label>
+                    <input name="openai" type="password" value="${esc(keys.openai)}" placeholder="sk-..." autocomplete="off" class="w-full px-3 py-2 rounded-xl text-xs bg-zinc-950 border border-zinc-700 text-zinc-100 font-mono"/>
+                  </div>
+                  <div>
+                    <label class="block text-[11px] font-semibold text-zinc-200 mb-1">Anthropic Key</label>
+                    <input name="anthropic" type="password" value="${esc(keys.anthropic)}" placeholder="sk-ant-..." autocomplete="off" class="w-full px-3 py-2 rounded-xl text-xs bg-zinc-950 border border-zinc-700 text-zinc-100 font-mono"/>
+                  </div>
+                </div>
+                <div>
+                  <label class="block text-[11px] font-semibold text-zinc-200 mb-1">Vercel AI Gateway Key</label>
+                  <input name="gateway" type="password" value="${esc(keys.gateway)}" placeholder="vck_..." autocomplete="off" class="w-full px-3 py-2 rounded-xl text-xs bg-zinc-950 border border-zinc-700 text-zinc-100 font-mono"/>
+                </div>
+                <div class="flex flex-wrap gap-2 pt-1">
+                  <button type="button" id="btn-clear-ai-keys" class="px-3 py-1.5 rounded-lg text-[11px] font-semibold text-rose-400 border border-rose-500/30 hover:bg-rose-500/10 cursor-pointer">Clear Browser Keys</button>
+                  <button type="submit" class="px-3.5 py-1.5 rounded-lg text-[11px] font-semibold bg-emerald-600 hover:bg-emerald-500 text-white cursor-pointer">Save Override Keys</button>
+                </div>
               </div>
-              <input name="gemini" type="password" value="${esc(keys.gemini)}" placeholder="AIza..." autocomplete="off" class="w-full px-3 py-2 rounded-xl text-xs bg-zinc-900 border border-zinc-700 text-zinc-100 font-mono"/>
-            </div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              <div>
-                <label class="block text-[11px] font-semibold text-zinc-200 mb-1">OpenAI Key <span class="text-zinc-500">(Optional)</span></label>
-                <input name="openai" type="password" value="${esc(keys.openai)}" placeholder="sk-..." autocomplete="off" class="w-full px-3 py-2 rounded-xl text-xs bg-zinc-900 border border-zinc-700 text-zinc-100 font-mono"/>
-              </div>
-              <div>
-                <label class="block text-[11px] font-semibold text-zinc-200 mb-1">Anthropic Key <span class="text-zinc-500">(Optional)</span></label>
-                <input name="anthropic" type="password" value="${esc(keys.anthropic)}" placeholder="sk-ant-..." autocomplete="off" class="w-full px-3 py-2 rounded-xl text-xs bg-zinc-900 border border-zinc-700 text-zinc-100 font-mono"/>
-              </div>
-            </div>
-            <div>
-              <label class="block text-[11px] font-semibold text-zinc-200 mb-1">Vercel AI Gateway Key <span class="text-zinc-500">(Optional)</span></label>
-              <input name="gateway" type="password" value="${esc(keys.gateway)}" placeholder="vck_..." autocomplete="off" class="w-full px-3 py-2 rounded-xl text-xs bg-zinc-900 border border-zinc-700 text-zinc-100 font-mono"/>
-            </div>
+            </details>
 
             <div id="ai-test-result" class="hidden p-2.5 rounded-xl text-xs border"></div>
 
-            <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-zinc-800">
-              <div class="flex gap-2">
-                <button type="button" id="btn-clear-ai-keys" class="px-3 py-2 rounded-xl text-xs font-semibold text-rose-400 border border-rose-500/30 hover:bg-rose-500/10 cursor-pointer">Clear Keys</button>
-                <button type="button" id="btn-test-ai" class="px-3 py-2 rounded-xl text-xs font-semibold bg-sky-600/20 text-sky-300 border border-sky-500/35 hover:bg-sky-600/30 cursor-pointer">🔌 Test AI</button>
-              </div>
-              <div class="flex gap-2">
-                <button type="button" data-close class="px-3 py-2 rounded-xl text-xs bg-zinc-800 text-zinc-300 cursor-pointer">Close</button>
-                <button type="submit" class="px-4 py-2 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white cursor-pointer">Save Keys</button>
-              </div>
+            <div class="flex items-center justify-between gap-2 pt-2 border-t border-zinc-800">
+              <button type="button" id="btn-test-ai" class="px-3 py-2 rounded-xl text-xs font-semibold bg-sky-600/20 text-sky-300 border border-sky-500/35 hover:bg-sky-600/30 cursor-pointer">🔌 Test Live AI</button>
+              <button type="button" data-close class="px-3.5 py-2 rounded-xl text-xs bg-zinc-800 hover:bg-zinc-700 text-zinc-200 cursor-pointer">Done</button>
             </div>
           </form>
         `);
@@ -2815,7 +2636,6 @@
             ${hasOutput ? `
               <button type="button" id="btn-deliv-audit" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white cursor-pointer">🛡️ Run 10x CEO Audit</button>
               <button type="button" id="btn-deliv-email" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-sky-600 hover:bg-sky-500 text-white cursor-pointer">📧 Email Main Inbox</button>
-              <button type="button" id="btn-deliv-gmail" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-zinc-200 cursor-pointer">↗ Gmail</button>
               <button type="button" id="btn-deliv-copy" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-zinc-100 cursor-pointer">📋 Copy</button>
               <button type="button" id="btn-deliv-dl" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-zinc-100 cursor-pointer">⬇️ .md</button>
               <button type="button" id="btn-deliv-approve" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white cursor-pointer">✅ Approve</button>
@@ -2851,9 +2671,6 @@
           emailBtn.disabled = false; emailBtn.textContent = '📧 Email Main Inbox';
           updateAuditPanelLive(task);
         };
-
-        const gmailBtn = modalCard.querySelector('#btn-deliv-gmail');
-        if (gmailBtn) gmailBtn.onclick = () => openGmailComposeFallback(task);
 
         const copyBtn = modalCard.querySelector('#btn-deliv-copy');
         if (copyBtn) copyBtn.onclick = async () => {
@@ -2957,8 +2774,7 @@
           const model = chooseBestModel(st, emp.model);
           state.tasks.unshift({
             id: uid('t'), title: st, employeeId: emp.id, zone: emp.zone,
-            model, priority: 'high', status: 'in_progress', project: g.slice(0, 26),
-            estTokens: +(6 + Math.random() * 14).toFixed(1)
+            model, priority: 'high', status: 'in_progress', project: g.slice(0, 26)
           });
           emp.activity = 'typing';
           emp.headline = st.slice(0, 28);
@@ -3004,7 +2820,6 @@
               priority: st.priority || 'medium',
               status: 'in_progress',
               project: st.project || g.slice(0, 26),
-              estTokens: Number(st.estTokens) || 8,
               rationale: st.rationale || ''
             });
             emp.activity = 'typing';
@@ -3019,28 +2834,6 @@
           if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = '⚡ Auto-Distribute Work'; }
         }
       }
-
-      // ================= AUTO-LIFE SIMULATION =================
-      setInterval(() => {
-        if (!state.autoLife || activeTour || state.employees.length === 0) return;
-        const pool = state.employees.filter(e => e.id !== state.selectedEmployeeId && !executingTaskIds.size);
-        if (!pool.length) return;
-        const emp = pool[Math.floor(Math.random() * pool.length)];
-        const choices = ['typing', 'typing', 'thinking', 'coffee', 'resting', 'review'];
-        const nextAct = choices[Math.floor(Math.random() * choices.length)];
-        if (emp.activity !== nextAct) {
-          emp.activity = nextAct;
-          emp.headline = ACTIVITIES[nextAct].desc;
-          saveState(); syncAllEmployeeMeshes(); renderHeaderStats();
-          // Don't rebuild sidebar DOM if user is actively typing or using a dropdown inside sidebar
-          const activeEl = document.activeElement;
-          const sidebarEl = document.getElementById('floor-sidebar');
-          const userBusyInSidebar = sidebarEl && activeEl && sidebarEl.contains(activeEl) && /^(INPUT|TEXTAREA|SELECT)$/.test(activeEl.tagName);
-          if (state.activeTab === 'floor' && state.sideTab === 'team' && !userBusyInSidebar) {
-            renderSidebar();
-          }
-        }
-      }, 7500);
 
       // ================= UI RENDERING =================
       const TABS = [
@@ -3067,23 +2860,13 @@
         const working = state.employees.filter(e => e.activity === 'typing' || e.activity === 'review' || e.activity === 'thinking').length;
         const pendingApp = state.approvals.filter(a => a.status === 'pending').length;
         const actualTok = state.tasks.reduce((s, t) => s + (Number(t.actualTokens) || 0), 0);
-        const estTok = state.tasks.reduce((s, t) => s + (Number(t.estTokens) || 0), 0);
 
         document.getElementById('hdr-working').textContent = `${working} working`;
-        document.getElementById('hdr-tokens').textContent = actualTok > 0
-          ? `${(actualTok / 1000).toFixed(1)}k used`
-          : `${estTok.toFixed(0)}k est`;
+        document.getElementById('hdr-tokens').textContent = actualTok >= 1000
+          ? `${(actualTok / 1000).toFixed(1)}k tok`
+          : `${actualTok} tok`;
         document.getElementById('hdr-approvals').textContent = `${pendingApp} approvals`;
         document.getElementById('side-team-count').textContent = state.employees.length;
-
-        const autoBtn = document.getElementById('btn-autolife');
-        const autoDot = document.getElementById('autolife-dot');
-        autoBtn.className = `px-2.5 py-1.5 rounded-xl text-xs font-semibold border transition cursor-pointer flex items-center gap-1.5 ${
-          state.autoLife
-            ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/35'
-            : 'bg-slate-200/70 dark:bg-slate-800/70 text-slate-500 border-slate-300/60 dark:border-slate-700/60'
-        }`;
-        autoDot.className = `w-2 h-2 rounded-full ${state.autoLife ? 'bg-emerald-500 animate-pulse' : 'bg-slate-400'}`;
       }
 
       function renderNav() {
@@ -3189,13 +2972,18 @@
 
           <div class="space-y-1.5">
             <div class="text-xs font-bold flex items-center justify-between">
-              <span>Live 3D Scenario</span>
-              <span class="text-[10.5px] font-normal text-slate-500">One-click</span>
+              <span>Work Status</span>
+              <span class="text-[10.5px] font-normal text-slate-500">Live desk state</span>
             </div>
-            <div class="grid grid-cols-5 gap-1">
-              ${Object.entries(ACTIVITIES).map(([k, a]) => `
-                <button data-set-act="${k}" class="py-1.5 px-1 rounded-xl text-[10px] font-semibold border transition cursor-pointer flex flex-col items-center gap-0.5 ${emp.activity === k ? 'border-emerald-500 bg-emerald-500/20 text-emerald-700 dark:text-emerald-300' : 'border-slate-200 dark:border-slate-800 hover:bg-slate-200/50 dark:hover:bg-slate-800/50'}">
-                  <span class="text-sm leading-none">${a.icon}</span><span>${a.label.replace('Reviewing','Review')}</span>
+            <div class="grid grid-cols-4 gap-1">
+              ${[
+                ['typing',   '💻', 'Working'],
+                ['thinking', '💭', 'Thinking'],
+                ['review',   '🔍', 'Review'],
+                ['resting',  '🛋️', 'Break']
+              ].map(([k, ic, lbl]) => `
+                <button data-set-act="${k}" class="py-1.5 px-1 rounded-xl text-[10.5px] font-semibold border transition cursor-pointer flex flex-col items-center gap-0.5 ${emp.activity === k || (k === 'resting' && emp.activity === 'coffee') ? 'border-emerald-500 bg-emerald-500/20 text-emerald-700 dark:text-emerald-300' : 'border-slate-200 dark:border-slate-800 hover:bg-slate-200/50 dark:hover:bg-slate-800/50'}">
+                  <span class="text-sm leading-none">${ic}</span><span>${lbl}</span>
                 </button>
               `).join('')}
             </div>
@@ -3345,12 +3133,12 @@
         chatBox.scrollTop = chatBox.scrollHeight;
 
         const qPrompts = emp.zone === 'research'
-          ? ['Outline IEEE methodology', 'Compare TinyML SoH models', 'Take a coffee break ☕']
+          ? ['Outline IEEE methodology', 'Compare TinyML SoH models', 'Suggest zero-APC journals']
           : emp.zone === 'academic'
-            ? ['Draft TU Munich cold email', 'Give me 3 EEE viva Q&As', 'Take a coffee break ☕']
+            ? ['Draft TU Munich cold email', 'Give me 3 EEE viva Q&As', 'Review SOP structure']
             : emp.zone === 'tech'
-              ? ['ESP32 INA219 Arduino snippet', 'Review SHAMS AI API plan', 'Take a coffee break ☕']
-              : ['Give me today\'s priority plan', 'Draft LinkedIn launch post', 'Take a coffee break ☕'];
+              ? ['ESP32 INA219 Arduino snippet', 'Review SHAMS AI API plan', 'Debug Vercel deploy']
+              : ['Give me today\'s priority plan', 'Draft LinkedIn launch post', 'Update e-Portfolio bio'];
         const qp = document.getElementById('chat-quick-prompts');
         qp.innerHTML = qPrompts.map(q => `<button type="button" data-qp="${esc(q)}" class="px-2.5 py-1 rounded-full text-[11px] bg-slate-200/70 dark:bg-slate-800 hover:opacity-80 whitespace-nowrap cursor-pointer shrink-0">${esc(q)}</button>`).join('');
         qp.querySelectorAll('[data-qp]').forEach(b => b.onclick = () => sendChat(emp.id, b.dataset.qp));
@@ -3517,7 +3305,6 @@
                   <h3 class="text-xs font-bold uppercase tracking-wider text-zinc-200">${esc(z.name)}</h3>
                   <button data-dept-hire="${z.id}" class="text-[11px] font-semibold text-emerald-400 hover:text-emerald-300 cursor-pointer">+ Hire</button>
                 </div>
-                ${emps.length > 0 && state.employees.length > emps.length ? `<button data-dept-fire="${z.id}" class="text-[11px] font-semibold text-zinc-400 hover:text-rose-400 cursor-pointer">🗑 Let the team go</button>` : ''}
               </div>
               <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
                 ${emps.map(e => {
@@ -3544,7 +3331,7 @@
                       </div>
                       <div class="flex items-center justify-between pt-2 border-t border-zinc-800 text-[11px] text-zinc-400">
                         <span>${esc(e.partInWork || 'Makes things')}</span>
-                        <span class="text-emerald-400 font-semibold">Edit / Model / Fire →</span>
+                        <span class="text-emerald-400 font-semibold">Edit / Model / Remove →</span>
                       </div>
                     </div>
                   `;
@@ -3556,38 +3343,24 @@
 
         root.querySelectorAll('[data-edit-card]').forEach(el => el.onclick = () => openEmployeeModal(getEmp(el.dataset.editCard)));
         root.querySelectorAll('[data-dept-hire]').forEach(b => b.onclick = () => openEmployeeModal(null, { zone: b.dataset.deptHire }));
-        root.querySelectorAll('[data-dept-fire]').forEach(b => b.onclick = () => {
-          const zid = b.dataset.deptFire;
-          const removedIds = new Set(state.employees.filter(e => e.zone === zid).map(e => e.id));
-          if (!removedIds.size) return;
-          if (state.employees.length - removedIds.size < 1) { toast('At least 1 AI employee must stay!', 'warn'); return; }
-          state.employees = state.employees.filter(e => e.zone !== zid);
-          const fallback = state.employees[0];
-          state.tasks.forEach(t => { if (removedIds.has(t.employeeId)) { t.employeeId = fallback.id; t.zone = fallback.zone; } });
-          state.approvals.forEach(a => { if (removedIds.has(a.employeeId)) a.employeeId = fallback.id; });
-          state.projects.forEach(p => { if (removedIds.has(p.ownerId)) { p.ownerId = fallback.id; p.zone = fallback.zone; } });
-          if (!state.employees.some(e => e.id === state.selectedEmployeeId)) state.selectedEmployeeId = fallback.id;
-          logActivity(fallback.id, `Cleared ${removedIds.size} staff from ${getZone(zid).short}`);
-          saveState(); syncAllEmployeeMeshes(); renderAll();
-          toast(`Let the ${getZone(zid).short} team go`, 'warn');
-        });
       }
 
       // ================= TAB: AI MODEL ROUTER & WORK DISTRIBUTION =================
       function renderDistributionTab() {
         document.getElementById('toggle-auto-route').checked = !!state.autoRoute;
 
-        // Model breakdown bars
+        // Model breakdown bars (real task & token usage)
         const counts = {};
-        let totalCost = 0;
+        let totalActualTok = 0;
         Object.keys(AI_MODELS).forEach(k => counts[k] = { tasks: 0, tokens: 0 });
         state.tasks.forEach(t => {
           const k = counts[t.model] ? t.model : 'auto';
           counts[k].tasks++;
-          counts[k].tokens += (t.estTokens || 5);
-          totalCost += (t.estTokens || 5) * getModel(k).costPer1k;
+          const used = Number(t.actualTokens) || 0;
+          counts[k].tokens += used;
+          totalActualTok += used;
         });
-        document.getElementById('dist-cost-est').textContent = `Est. $${totalCost.toFixed(2)} / batch`;
+        document.getElementById('dist-tok-actual').textContent = `${totalActualTok.toLocaleString()} tokens used`;
         const totalTasks = Math.max(1, state.tasks.length);
         document.getElementById('dist-model-bars').innerHTML = Object.values(AI_MODELS).map(m => {
           const c = counts[m.id];
@@ -3596,7 +3369,7 @@
             <div class="space-y-1">
               <div class="flex items-center justify-between text-xs">
                 <span class="font-semibold text-zinc-100 inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full" style="background:${m.color}"></span>${esc(m.label)}</span>
-                <span class="text-zinc-400 font-mono">${c.tasks} ${c.tasks === 1 ? 'task' : 'tasks'} • ${c.tokens.toFixed(0)}k tok</span>
+                <span class="text-zinc-400 font-mono">${c.tasks} ${c.tasks === 1 ? 'task' : 'tasks'}${c.tokens ? ` • ${c.tokens.toLocaleString()} tok` : ''}</span>
               </div>
               <div class="h-2 rounded-full bg-zinc-800 overflow-hidden">
                 <div class="h-full rounded-full transition-all" style="width:${c.tasks ? Math.max(8, pct) : 0}%;background:${m.color}"></div>
@@ -4047,14 +3820,9 @@
                 </div>
               </div>
 
-              <label class="flex items-center gap-2 text-xs text-zinc-300 cursor-pointer pt-1">
-                <input type="checkbox" name="canTestFirst" ${(existing?.canTestFirst ?? true) ? 'checked' : ''} class="accent-emerald-500"/>
-                What they make can be tried out, so somebody tests it first
-              </label>
-
               <div class="flex items-center justify-between pt-3 border-t border-zinc-800">
                 <div class="flex gap-2">
-                  <button type="submit" class="px-4 py-2 rounded-xl text-xs font-semibold bg-zinc-100 hover:bg-white text-zinc-900 cursor-pointer">${isEdit ? 'Save' : 'Hire & Start Tour'}</button>
+                  <button type="submit" class="px-4 py-2 rounded-xl text-xs font-semibold bg-zinc-100 hover:bg-white text-zinc-900 cursor-pointer">${isEdit ? 'Save' : 'Hire Employee'}</button>
                   <button type="button" data-close class="px-3 py-2 rounded-xl text-xs bg-zinc-800 hover:bg-zinc-700 text-zinc-300 cursor-pointer">Cancel</button>
                 </div>
                 ${isEdit && state.employees.length > 1 ? `
@@ -4115,7 +3883,6 @@
               existing.model = fd.get('model');
               existing.responsibilities = fd.get('responsibilities').trim();
               existing.skills = [...tempSkills];
-              existing.canTestFirst = !!fd.get('canTestFirst');
               logActivity(existing.id, `Updated role & AI model (${getModel(existing.model).short})`);
               saveState(); syncAllEmployeeMeshes(); closeModal(); renderAll();
               toast(`${existing.name} saved!`, 'success');
@@ -4126,19 +3893,18 @@
                 id: newId, name: fd.get('name').trim(), role: fd.get('role').trim(), zone, seatIdx: sameZone,
                 gender, color: fd.get('color') || '#0ea5e9', skin: '#f1c29b', hair: '#1e1b2e',
                 hairStyle: gender === 'female' ? 'long' : 'short', glasses: false,
-                partInWork: fd.get('partInWork'), model: fd.get('model'), canTestFirst: !!fd.get('canTestFirst'),
-                activity: 'typing', headline: 'Onboarding with NOVA 🤖',
+                partInWork: fd.get('partInWork'), model: fd.get('model'),
+                activity: 'typing', headline: 'Ready for assignments',
                 responsibilities: fd.get('responsibilities').trim(),
                 skills: tempSkills.length ? [...tempSkills] : ['General'],
                 profiles: tempSkills.length ? [...tempSkills] : ['General']
               };
               state.employees.push(emp);
               state.selectedEmployeeId = newId;
-              state.chats[newId] = [{ from: 'agent', text: `Assalamu Alaikum Muhib! Ami ${emp.name} (${emp.role}, powered by ${getModel(emp.model).label}). NOVA amake studio ghuracche — ready to start!`, time: nowTime() }];
+              state.chats[newId] = [{ from: 'agent', text: `Assalamu Alaikum Muhib! Ami ${emp.name} (${emp.role}, powered by ${getModel(emp.model).label}). Kaj assign korle ekhoni shuru korbo!`, time: nowTime() }];
               logActivity(newId, `Hired to ${getZone(zone).name} (${getModel(emp.model).short})`);
               saveState(); syncAllEmployeeMeshes(); closeModal(); renderAll();
-              toast(`${emp.name} hired! Starting Robot tour 🤖`, 'success');
-              startOnboardingTour(newId);
+              toast(`${emp.name} added to ${getZone(zone).short}!`, 'success');
             }
           };
         };
@@ -4230,7 +3996,7 @@
           const runNow = fd.get('runNow') === 'on';
           const newTask = {
             id: uid('t'), title, notes, employeeId: emp.id, zone: emp.zone, model,
-            priority, status: 'in_progress', project, estTokens: +(5 + Math.random() * 12).toFixed(1)
+            priority, status: 'in_progress', project
           };
           state.tasks.unshift(newTask);
           emp.activity = 'typing'; emp.headline = title.slice(0, 28);
@@ -4304,7 +4070,7 @@
               Import Studio Backup (JSON)
               <input id="input-import" type="file" accept=".json" class="hidden"/>
             </label>
-            <button id="btn-reset" class="w-full px-3.5 py-2.5 rounded-xl text-xs font-semibold text-rose-400 border border-rose-500/30 hover:bg-rose-500/10 text-left cursor-pointer">Reset to Default 8-Employee 3D Studio</button>
+            <button id="btn-reset" class="w-full px-3.5 py-2.5 rounded-xl text-xs font-semibold text-rose-400 border border-rose-500/30 hover:bg-rose-500/10 text-left cursor-pointer">Reset Workspace to Default</button>
           </div>
         `);
         modalCard.querySelector('#btn-open-ai-from-settings').onclick = () => { closeModal(); openAiSetupModal(); };
@@ -4312,7 +4078,7 @@
         modalCard.querySelector('#btn-export').onclick = () => {
           const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
           const url = URL.createObjectURL(blob);
-          const a = document.createElement('a'); a.href = url; a.download = 'muhib-ai-studio-v3.json'; a.click();
+          const a = document.createElement('a'); a.href = url; a.download = 'muhib-ai-office-backup.json'; a.click();
           URL.revokeObjectURL(url); toast('Exported JSON backup!', 'success');
         };
         modalCard.querySelector('#input-import').onchange = (e) => {
@@ -4333,15 +4099,23 @@
               if (!merged.employees.some(emp => emp.id === merged.selectedEmployeeId)) merged.selectedEmployeeId = merged.employees[0].id;
               state = merged;
               saveState(); syncAllEmployeeMeshes(); applyLightingTheme(); closeModal(); renderAll();
-              toast('Studio backup imported!', 'success');
+              toast('Backup imported!', 'success');
             } catch (err) { toast(`Invalid backup JSON: ${err.message}`, 'warn'); }
           };
           r.readAsText(f);
         };
-        modalCard.querySelector('#btn-reset').onclick = () => {
+        let confirmReset = false;
+        const resetBtn = modalCard.querySelector('#btn-reset');
+        resetBtn.onclick = () => {
+          if (!confirmReset) {
+            confirmReset = true;
+            resetBtn.textContent = 'Click again to confirm full reset';
+            resetBtn.className = 'w-full px-3.5 py-2.5 rounded-xl text-xs font-semibold bg-rose-600 hover:bg-rose-500 text-white text-left cursor-pointer';
+            return;
+          }
           state = clone(DEFAULT_STATE);
           saveState(); syncAllEmployeeMeshes(); applyLightingTheme(); closeModal(); renderAll();
-          moveCameraTo('overview'); toast('Studio reset to default!', 'warn');
+          moveCameraTo('overview'); toast('Workspace reset to default!', 'warn');
         };
       }
 
@@ -4363,42 +4137,15 @@
       document.getElementById('btn-ai-setup').onclick = openAiSetupModal;
       document.getElementById('btn-run-all-tasks').onclick = runAllPendingTasks;
       document.getElementById('btn-theme').onclick = () => { state.darkMode = !state.darkMode; saveState(); applyLightingTheme(); };
-      document.getElementById('btn-autolife').onclick = () => {
-        state.autoLife = !state.autoLife; saveState(); renderHeaderStats();
-        toast(state.autoLife ? 'Auto-Life Simulation ON' : 'Auto-Life Simulation PAUSED');
-      };
-      document.getElementById('btn-labels-toggle').onclick = () => { state.showLabels = !state.showLabels; saveState(); };
       document.getElementById('btn-toggle-sidebar').onclick = () => { state.sidebarOpen = !state.sidebarOpen; renderNav(); };
       document.getElementById('btn-close-sidebar').onclick = () => { state.sidebarOpen = false; renderNav(); };
       document.getElementById('btn-quick-task').onclick = () => openTaskModal();
       document.getElementById('btn-new-task-tab').onclick = () => openTaskModal();
       document.getElementById('btn-hire-emp').onclick = () => openEmployeeModal();
       document.getElementById('btn-hire-emp-tab').onclick = () => openEmployeeModal();
-      document.getElementById('btn-replay-tour').onclick = () => startOnboardingTour(state.selectedEmployeeId);
       document.getElementById('btn-new-project').onclick = openProjectModal;
       document.getElementById('btn-settings').onclick = openSettingsModal;
       document.getElementById('btn-clear-activity').onclick = () => { state.activity = []; saveState(); renderDashboardTab(); };
-
-      document.getElementById('tour-end').onclick = endOnboardingTour;
-      document.getElementById('tour-next').onclick = () => {
-        if (!activeTour) return;
-        if (activeTour.stepIndex + 1 >= activeTour.steps.length) { endOnboardingTour(); return; }
-        activeTour.stepIndex++;
-        applyTourStep(activeTour.stepIndex);
-      };
-
-      document.getElementById('ask-missing-form').onsubmit = (e) => {
-        e.preventDefault();
-        const q = document.getElementById('ask-missing-input').value.trim();
-        if (!q) return;
-        const l = q.toLowerCase();
-        const prefill = { name: 'Ayesha Rahman', role: 'AI Specialist', zone: 'tech', model: 'auto', skills: ['Automation', 'Analysis'], responsibilities: q };
-        if (/video|reel|youtube|edit/.test(l)) Object.assign(prefill, { name: 'Tanvir Ahmed', role: 'AI Video & Reel Editor', zone: 'creative', color: '#f43f5e', model: 'gpt4o', skills: ['YouTube', 'Reels', 'Scripts', 'Thumbnails'] });
-        else if (/grant|scholarship|fund|visa/.test(l)) Object.assign(prefill, { name: 'Sumaiya Haque', role: 'Grant & Scholarship Specialist', zone: 'academic', color: '#8b5cf6', model: 'gemini_pro', skills: ['DAAD', 'Erasmus', 'SOP', 'Deadlines'] });
-        else if (/data|ml|python|simulink|paper/.test(l)) Object.assign(prefill, { name: 'Dr. Rashed Karim', role: 'ML & Simulation Researcher', zone: 'research', color: '#0284c7', model: 'gemini_pro', skills: ['Python', 'TinyML', 'MATLAB', 'Plots'] });
-        document.getElementById('ask-missing-input').value = '';
-        openEmployeeModal(null, prefill);
-      };
 
       document.getElementById('toggle-auto-route').onchange = (e) => { state.autoRoute = e.target.checked; saveState(); toast(state.autoRoute ? 'Auto Model Routing ON' : 'Using each employee default model'); };
       document.getElementById('distribute-form').onsubmit = (e) => {

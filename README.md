@@ -1,16 +1,15 @@
-# MUHIB CREATIONS™ — 3D Interactive AI Office
+# MUHIB CREATIONS™ — Official AI Command Office
 
-Interactive Three.js 3D AI office campus featuring:
-- **6 Distinct Zones + Central Reception** (CEO Suite, Coffee Bar & Lounge, Research Lab, Academic Desk, Tech Hub, Creative Studio)
-- **Outdoor Campus** with street, green bike lane, solar street lamps, and swaying trees
-- **AI Receptionist Robot (`NOVA`)** with guided 3D onboarding tours when hiring new employees
-- **Team & Hire / Fire Roster** with per-employee AI model assignment (`Thinks with`) and skills tags
-- **AI Models & Smart Work Distribution** router with workload balance and cost estimation
-- **5 Live Animated Employee Scenarios** (`Typing`, `Coffee`, `Thinking`, `Resting`, `Reviewing`) + Auto-Life simulation
-- **Day / Night Lighting**, **Tasks Kanban**, **Approvals Queue**, **Project Pipeline**, **Dashboard**, and `localStorage` persistence.
+Production 3D Interactive AI Office powered by **Gemini 3.5 Flash-Lite** (with optional BYOK provider overrides), a **10-Round Main CEO Audit Engine**, and **automated Gmail SMTP delivery** to `aiub58muhib@gmail.com`.
 
-## Local Preview
-Open `index.html` directly in any modern browser, or run:
-```bash
-npx serve .
-```
+## Core Capabilities
+- **5 Specialized Departments** (CEO Suite, Research & Publication Lab, Academic & Future Desk, Tech & Hardware Hub, Creative Studio) in an interactive Three.js 3D workspace
+- **Real AI Execution & Chat** (`/api/chat`, `/api/execute`, `/api/distribute`) with Markdown deliverables, revision requests, and `.md` export
+- **10-Round Main CEO Audit Engine** (`/api/audit`) evaluating accuracy, grounding, completeness, usability, formatting, brand alignment, and risk before sign-off
+- **Automated Gmail SMTP Delivery** (`/api/notify` + `lib/smtp.js`) sending audited reports directly to `aiub58muhib@gmail.com`
+- **Operations Suite**: Team & Hire roster, AI Model Router & Work Distribution, Tasks Kanban, Approvals Queue, Project Pipeline, Live Dashboard, and JSON Backup/Restore with 2-click reset safety
+
+## Vercel Environment Variables
+- `GEMINI_API_KEY` — Primary AI provider key
+- `SMTP_USER` — `aiub58muhib@gmail.com`
+- `SMTP_PASS` — 16-character Google App Password (sensitive/secret)
